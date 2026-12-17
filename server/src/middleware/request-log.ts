@@ -3,7 +3,7 @@
 //   08:31:05  ✔ 200  PUT  /api/conta/foto            Foto do utilizador        Mickel Auto (admin) · empresa 3 · 192.168.1.20 · 45 ms
 //
 // Por omissão mostra só o que ALTERA dados (POST, PUT, PATCH, DELETE) e os erros.
-// Para ver também as consultas (GET), ponha LOG_PEDIDOS=todos no .env; LOG_PEDIDOS=nao desliga.
+// Para ver também as consultas (GET), ponha LOG_REQUESTS=todos no .env; LOG_REQUESTS=nao desliga.
 // Nunca mostra o conteúdo dos pedidos (palavras-passe, fotos…).
 import type { RequestHandler } from 'express';
 import { ipFrom } from './auth';

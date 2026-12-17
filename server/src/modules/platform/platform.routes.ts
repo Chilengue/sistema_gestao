@@ -44,12 +44,12 @@ const limit = rateLimit({
     message: { erro: 'Demasiadas tentativas. Aguarde alguns minutos.' },
 });
 
-/** Cria o primeiro administrador a partir do .env (PLATAFORMA_EMAIL / PLATAFORMA_SENHA), se ainda não houver nenhum. */
+/** Cria o primeiro administrador a partir do .env (PLATFORM_EMAIL / PLATFORM_PASSWORD), se ainda não houver nenhum. */
 export async function createFirstAdmin() {
     await withPlatform(async () => {
         if (await PlatformAdmin.count()) return;
         if (!env.PLATFORM_EMAIL || !env.PLATFORM_PASSWORD) {
-            console.warn('  ! Painel da plataforma sem administrador: defina PLATAFORMA_EMAIL e PLATAFORMA_SENHA no .env e reinicie.');
+            console.warn('  ! Painel da plataforma sem administrador: defina PLATFORM_EMAIL e PLATFORM_PASSWORD no .env e reinicie.');
             return;
         }
         await PlatformAdmin.create({

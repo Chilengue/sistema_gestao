@@ -58,8 +58,8 @@ copy .env.example .env        # Windows   (Linux/Mac: cp .env.example .env)
 4. Abra o `.env` e preencha:
    - **`DATABASE_ADMIN_URL`**: a senha do `postgres` escolhida no passo 2.
    - **`DATABASE_URL`**: invente uma senha para o utilizador da aplicação (`gestao_app`).
-   - **`JWT_SEGREDO`**: gere-o com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-   - **`PLATAFORMA_EMAIL`** e **`PLATAFORMA_SENHA`**: o seu acesso ao painel da plataforma.
+   - **`JWT_SECRET`**: gere-o com `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+   - **`PLATFORM_EMAIL`** e **`PLATFORM_PASSWORD`**: o seu acesso ao painel da plataforma.
 
 5. Instale e prepare a base de dados:
 
@@ -80,7 +80,7 @@ Depois do `create-db` pode apagar `DATABASE_ADMIN_URL` do `.env`.
 
 **Modo de desenvolvimento:** `npm run dev`. A API fica em :4000 e a interface com recarregamento automático em :5173.
 
-**Na rede da loja:** os outros computadores abrem `http://IP-DO-SERVIDOR:4000`. Sem HTTPS, ponha `COOKIE_SEGURO=false`.
+**Na rede da loja:** os outros computadores abrem `http://IP-DO-SERVIDOR:4000`. Sem HTTPS, ponha `SECURE_COOKIE=false`.
 
 ## 2. Utilizadores: código aleatório, sem conflitos
 
@@ -203,7 +203,7 @@ Para o dono do sistema gerir as empresas que usam a plataforma:
 - **Cobrança e preços:** número central (876164747), WhatsApp, M-Pesa, e-Mola, conta bancária, preços dos planos, dias grátis e tolerância.
 - **Administradores da plataforma**, **Auditoria** e **A minha conta** (mudar a senha).
 
-Com `REGISTO_PUBLICO=false`, só o painel cria empresas e o botão "Criar acesso de empresa" desaparece do ecrã de entrada.
+Com `PUBLIC_SIGNUP=false`, só o painel cria empresas e o botão "Criar acesso de empresa" desaparece do ecrã de entrada.
 
 ## 6. Módulos
 
@@ -280,7 +280,7 @@ gestao-web/
 │  │  │                         colunas.ts (tipos de coluna reutilizados), index.ts (exporta todos)
 │  │  ├─ db/
 │  │  │  ├─ conexao.ts          isolamento por empresa: comEmpresa / comPlataforma (SET LOCAL), transacções, SQL directo
-│  │  │  ├─ criar-bd.ts         prepara o PostgreSQL sem Docker
+│  │  │  ├─ create-db.ts          prepara o PostgreSQL sem Docker
 │  │  │  ├─ migrar.ts           aplica migracoes/*.sql
 │  │  │  └─ migracoes/          001 inicial · 002 módulos + RLS · … · 008 acessos
 │  │  ├─ middleware/            auth.ts (sessões), tenant.ts (router da empresa), erros.ts (resposta JSON central),
@@ -346,8 +346,8 @@ Todos os pedidos passam pela instância de `ApiConfig.ts`: o cookie de sessão v
 ```bash
 DATABASE_ADMIN_URL=postgres://postgres:SENHA@localhost:5432/postgres \
 DATABASE_URL=postgres://gestao_teste_app:teste123@localhost:5432/gestao_teste \
-PLATAFORMA_EMAIL=dono@plataforma.co.mz PLATAFORMA_SENHA=DonoSeguro2026 \
-JWT_SEGREDO=uma-frase-de-teste-com-mais-de-32-caracteres npm test
+PLATFORM_EMAIL=dono@plataforma.co.mz PLATFORM_PASSWORD=DonoSeguro2026 \
+JWT_SECRET=uma-frase-de-teste-com-mais-de-32-caracteres npm test
 ```
 
 A base `gestao_teste` é **apagada e criada de novo** em cada execução. São **65 verificações** ponta a ponta:

@@ -34,7 +34,7 @@ export function createApp() {
     app.use(cors({ origin: env.WEB_ORIGIN.split(',').map((o) => o.trim()), credentials: true }));
     app.use(express.json({ limit: '1mb' }));
     app.use(cookieParser());
-    app.use(registerOrders); // console: quem fez o quê (só alterações e erros; LOG_PEDIDOS=todos mostra tudo)
+    app.use(registerOrders); // console: quem fez o quê (só alterações e erros; LOG_REQUESTS=todos mostra tudo)
     // a API nunca deve ficar em cache (dados de empresas diferentes no mesmo computador)
     app.use('/api', (_req, res, next) => {
         res.set('Cache-Control', 'no-store');

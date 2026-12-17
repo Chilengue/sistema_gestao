@@ -1,4 +1,4 @@
-// shared/utils/datas.ts — datas no fuso do PAÍS (FUSO_HORARIO, por omissão Africa/Maputo), nunca em UTC nem no fuso do servidor.
+// shared/utils/datas.ts — datas no fuso do PAÍS (TIME_ZONE, por omissão Africa/Maputo), nunca em UTC nem no fuso do servidor.
 // Ex.: às 01:00 de 17/12 em Maputo ainda são 23:00 de 16/12 em UTC; "hoje" tem de ser 17/12.
 import { env } from '../../config/env';
 

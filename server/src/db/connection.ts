@@ -73,7 +73,7 @@ export async function prepareIsolation(): Promise<{ user: string; mode: 'directo
         } catch (e) {
             throw new Error(
                 `O utilizador "${role.user}" ignora o isolamento entre empresas e não foi possível criar o papel "${ROLE_TENANT}" ` +
-                    `(${(e as Error).message}). Use um utilizador próprio da aplicação: corra "npm run criar-bd".`,
+                    `(${(e as Error).message}). Use um utilizador próprio da aplicação: corra "npm run create-db".`,
             );
         }
         swapRole = true;

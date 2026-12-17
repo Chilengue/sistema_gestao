@@ -1,6 +1,6 @@
-// db/criar-bd.ts — prepara o PostgreSQL instalado no computador/servidor (sem Docker).
+// db/create-db.ts — prepara o PostgreSQL instalado no computador/servidor (sem Docker).
 //
-//   npm run criar-bd
+//   npm run create-db
 //
 // Usa DATABASE_ADMIN_URL (o utilizador "postgres" da instalação) para criar:
 //   • o utilizador da aplicação indicado em DATABASE_URL — SEM superpoderes (NOSUPERUSER, NOBYPASSRLS),

@@ -2,7 +2,7 @@
 // Uso (a base de testes é APAGADA e criada de novo):
 //   DATABASE_ADMIN_URL=postgres://postgres:SENHA@localhost:5432/postgres \
 //   DATABASE_URL=postgres://gestao_teste_app:teste123@localhost:5432/gestao_teste \
-//   PLATAFORMA_EMAIL=dono@plataforma.co.mz PLATAFORMA_SENHA=DonoSeguro2026  npm test
+//   PLATFORM_EMAIL=dono@plataforma.co.mz PLATFORM_PASSWORD=DonoSeguro2026  npm test
 // A aplicação liga-se com um utilizador SEM superpoderes, por isso o isolamento por empresa (RLS) é testado a sério.
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';

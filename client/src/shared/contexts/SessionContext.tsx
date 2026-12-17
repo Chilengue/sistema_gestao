@@ -289,7 +289,7 @@ export function ProviderSession({ children }: { children: ReactNode }) {
         return () => window.clearInterval(t);
     }, [offline, set]);
 
-    // 30 minutos (SESSAO_INATIVIDADE_MIN no servidor) sem mexer no sistema → volta ao login
+    // 30 minutos (SESSION_INACTIVITY_MIN no servidor) sem mexer no sistema → volta ao login
     const on = !!session;
     useEffect(() => {
         if (!on) return;
