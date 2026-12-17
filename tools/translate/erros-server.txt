@@ -1,0 +1,69 @@
+src/config/database.ts(5,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/Audit.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/Category.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/Company.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/Customer.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/LicensePayment.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/PlatformAdmin.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/PlatformConfig.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/Product.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/Supplier.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/SupportRequest.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/User.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/models/columns.ts(2,10) TS2724: '"sequelize"' has no exported member named 'DateTypes'. Did you mean 'DataTypes'?
+src/modules/access-logs/access-logs.routes.ts(65,16) TS18004: No value exists in scope for the shorthand property 'foto'. Either declare one or provide an initializer.
+src/modules/auth/auth.routes.ts(45,51) TS2339: Property 'entrar' does not exist on type 'typeof import("C:/Users/USER/Documents/code/nodejs/electron/joaquim/gestao-web-recibo-cotacao/gestao-web/server/src/modules/auth/auth.service")'.
+src/modules/auth/auth.service.ts(102,13) TS2339: Property 'licenses' does not exist on type 'ConfigPlatform'.
+src/modules/auth/auth.service.ts(145,15) TS18004: No value exists in scope for the shorthand property 'empresa'. Either declare one or provide an initializer.
+src/modules/cash-register/cash-register.service.ts(64,32) TS18004: No value exists in scope for the shorthand property 'pago'. Either declare one or provide an initializer.
+src/modules/cash-register/cash-register.service.ts(84,46) TS18004: No value exists in scope for the shorthand property 'tipo'. Either declare one or provide an initializer.
+src/modules/cash-register/cash-register.service.ts(126,21) TS18004: No value exists in scope for the shorthand property 'vendas'. Either declare one or provide an initializer.
+src/modules/company/defaults.ts(76,47) TS18004: No value exists in scope for the shorthand property 'recibo'. Either declare one or provide an initializer.
+src/modules/customers/customers.routes.ts(26,56) TS2339: Property 'criar' does not exist on type 'typeof import("C:/Users/USER/Documents/code/nodejs/electron/joaquim/gestao-web-recibo-cotacao/gestao-web/server/src/modules/customers/customers.service")'.
+src/modules/customers/customers.schema.ts(11,5) TS2552: Cannot find name 'documento'. Did you mean 'document'?
+src/modules/dashboard/dashboard.service.ts(162,68) TS2552: Cannot find name 'categorias'. Did you mean 'categories'?
+src/modules/dashboard/dashboard.service.ts(162,89) TS18004: No value exists in scope for the shorthand property 'clientes'. Either declare one or provide an initializer.
+src/modules/dashboard/dashboard.service.ts(162,117) TS18004: No value exists in scope for the shorthand property 'farmacia'. Either declare one or provide an initializer.
+src/modules/dashboard/dashboard.service.ts(163,31) TS2552: Cannot find name 'restaurante'. Did you mean 'restaurant'?
+src/modules/platform/platform.routes.ts(128,24) TS18004: No value exists in scope for the shorthand property 'vendas'. Either declare one or provide an initializer.
+src/modules/platform/platform.routes.ts(202,49) TS18004: No value exists in scope for the shorthand property 'telefone'. Either declare one or provide an initializer.
+src/modules/products/products.routes.ts(25,56) TS2339: Property 'criar' does not exist on type 'typeof import("C:/Users/USER/Documents/code/nodejs/electron/joaquim/gestao-web-recibo-cotacao/gestao-web/server/src/modules/products/products.service")'.
+src/modules/products/products.schema.ts(35,5) TS2552: Cannot find name 'icone'. Did you mean 'icon'?
+src/modules/products/products.schema.ts(62,5) TS2552: Cannot find name 'icone'. Did you mean 'icon'?
+src/modules/purchases/purchases.routes.ts(20,25) TS18004: No value exists in scope for the shorthand property 'quantidade'. Either declare one or provide an initializer.
+src/modules/quotes/quotes.routes.ts(59,17) TS2451: Cannot redeclare block-scoped variable 'rows'.
+src/modules/quotes/quotes.routes.ts(63,15) TS2451: Cannot redeclare block-scoped variable 'rows'.
+src/modules/quotes/quotes.routes.ts(68,57) TS2339: Property 'total' does not exist on type 'ProductPrice'.
+src/modules/quotes/quotes.routes.ts(71,26) TS2339: Property 'expiry' does not exist on type '{ validade: string; today: string; }'.
+src/modules/quotes/quotes.routes.ts(84,64) TS2339: Property 'produto_id' does not exist on type 'ProductPrice'.
+src/modules/quotes/quotes.routes.ts(84,86) TS2339: Property 'modo' does not exist on type 'ProductPrice'.
+src/modules/quotes/quotes.routes.ts(84,94) TS2339: Property 'sale_unit' does not exist on type 'ProductPrice'.
+src/modules/quotes/quotes.routes.ts(84,107) TS2339: Property 'sale_qty' does not exist on type 'ProductPrice'.
+src/modules/quotes/quotes.routes.ts(84,119) TS2551: Property 'quantidade' does not exist on type 'ProductPrice'. Did you mean 'unidade'?
+src/modules/quotes/quotes.routes.ts(84,133) TS2339: Property 'unit_price' does not exist on type 'ProductPrice'.
+src/modules/quotes/quotes.routes.ts(84,147) TS2339: Property 'total' does not exist on type 'ProductPrice'.
+src/modules/reservations/reservations.routes.ts(39,5) TS18004: No value exists in scope for the shorthand property 'telefone'. Either declare one or provide an initializer.
+src/modules/restaurant/restaurant.routes.ts(20,5) TS18004: No value exists in scope for the shorthand property 'data'. Either declare one or provide an initializer.
+src/modules/restaurant/restaurant.routes.ts(40,5) TS18004: No value exists in scope for the shorthand property 'telefone'. Either declare one or provide an initializer.
+src/modules/restaurant/restaurant.service.ts(143,19) TS2552: Cannot find name 'produtos'. Did you mean 'products'?
+src/modules/sales/prices.ts(29,45) TS18004: No value exists in scope for the shorthand property 'modo'. Either declare one or provide an initializer.
+src/modules/sales/prices.ts(37,41) TS18004: No value exists in scope for the shorthand property 'modo'. Either declare one or provide an initializer.
+src/modules/sales/sales.service.ts(170,56) TS2552: Cannot find name 'produtos'. Did you mean 'products'?
+src/modules/stock/stock.routes.ts(15,5) TS18004: No value exists in scope for the shorthand property 'quantidade'. Either declare one or provide an initializer.
+src/modules/stock/stock.routes.ts(32,56) TS2339: Property 'entrada' does not exist on type 'typeof import("C:/Users/USER/Documents/code/nodejs/electron/joaquim/gestao-web-recibo-cotacao/gestao-web/server/src/modules/stock/stock.service")'.
+src/modules/stock/stock.routes.ts(45,81) TS2551: Property 'productId' does not exist on type '{ produtoId: string; }'. Did you mean 'produtoId'?
+src/modules/stock/stock.service.ts(54,72) TS18004: No value exists in scope for the shorthand property 'tipo'. Either declare one or provide an initializer.
+src/modules/stock/stock.service.ts(54,78) TS2552: Cannot find name 'documento'. Did you mean 'document'?
+src/modules/stock/stock.service.ts(74,73) TS18004: No value exists in scope for the shorthand property 'tipo'. Either declare one or provide an initializer.
+src/modules/stock/stock.service.ts(74,94) TS2552: Cannot find name 'documento'. Did you mean 'document'?
+src/modules/stock/stock.service.ts(87,78) TS18004: No value exists in scope for the shorthand property 'tipo'. Either declare one or provide an initializer.
+src/modules/stock/stock.service.ts(87,104) TS2552: Cannot find name 'documento'. Did you mean 'document'?
+src/modules/stock/stock.service.ts(90,65) TS18004: No value exists in scope for the shorthand property 'tipo'. Either declare one or provide an initializer.
+src/modules/stock/stock.service.ts(90,71) TS2552: Cannot find name 'documento'. Did you mean 'document'?
+src/modules/stock/stock.service.ts(123,81) TS18004: No value exists in scope for the shorthand property 'tipo'. Either declare one or provide an initializer.
+src/modules/subscription/subscription.routes.ts(38,13) TS2339: Property 'prices' does not exist on type 'ConfigPlatform'.
+src/modules/subscription/subscription.service.ts(73,13) TS2339: Property 'contacts' does not exist on type 'ConfigPlatform'.
+src/modules/suppliers/suppliers.routes.ts(16,11) TS18004: No value exists in scope for the shorthand property 'telefone'. Either declare one or provide an initializer.
+src/modules/users/users.routes.ts(24,58) TS18004: No value exists in scope for the shorthand property 'perfil'. Either declare one or provide an initializer.
+src/modules/users/users.routes.ts(24,76) TS18004: No value exists in scope for the shorthand property 'foto'. Either declare one or provide an initializer.
+src/modules/users/users.routes.ts(25,56) TS18004: No value exists in scope for the shorthand property 'perfil'. Either declare one or provide an initializer.
