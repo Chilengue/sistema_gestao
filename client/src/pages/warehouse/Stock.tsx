@@ -260,7 +260,7 @@ function AdjustmentStock({ product: p, close, done }: { product: Product; close:
                             {batches?.map((l) => (
                                 <option key={l.id} value={l.id}>
                                     {l.number} · val. {date(l.expiry)} · {qty(l.quantity)} {p.unidade}
-                                    {l.expirado ? ' (expirado)' : ''}
+                                    {l.expired ? ' (expirado)' : ''}
                                 </option>
                             ))}
                         </Choice>

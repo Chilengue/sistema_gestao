@@ -537,8 +537,8 @@ function Flow() {
                         <Bars
                             labelsEach={Math.max(1, Math.ceil(data.lines.length / 10))}
                             points={data.lines.map((l: any) => ({
-                                label: date(l.dia).slice(0, 5),
-                                hint: date(l.dia),
+                                label: date(l.day).slice(0, 5),
+                                hint: date(l.day),
                                 values: [l.entries, l.outflows],
                             }))}
                             series={[

@@ -255,7 +255,7 @@ function Overview() {
                 </div>
                 <div>
                     <span>Expira em 15 dias</span>
-                    <b style={{ color: t.a_expirar ? 'var(--aviso)' : undefined }}>{t.a_expirar}</b>
+                    <b style={{ color: t.a_expire ? 'var(--aviso)' : undefined }}>{t.a_expire}</b>
                 </div>
                 <div>
                     <span>Usaram nos últimos 7 dias</span>
@@ -321,7 +321,7 @@ function Overview() {
                     <h2>Licenças pagas por mês (MZN)</h2>
                     <Bars
                         points={d.records.map((r: any) => ({
-                            label: MONTHS[Number(r.mes.slice(5, 7)) - 1],
+                            label: MONTHS[Number(r.month.slice(5, 7)) - 1],
                             hint: `${r.new_ones} empresas novas`,
                             values: [r.prescription],
                         }))}
@@ -692,7 +692,7 @@ function DetailCompany({ id, close, changed }: { id: number; close: () => void; 
                         <h3 style={{ marginBottom: 8 }}>Vendas nos últimos 12 meses</h3>
                         <Bars
                             height={150}
-                            points={e.months.map((m: any) => ({ label: MONTHS[Number(m.mes.slice(5, 7)) - 1], values: [m.total] }))}
+                            points={e.months.map((m: any) => ({ label: MONTHS[Number(m.month.slice(5, 7)) - 1], values: [m.total] }))}
                             series={[{ name: 'Faturação', color: TYPES[e.type].color }]}
                         />
                     </div>

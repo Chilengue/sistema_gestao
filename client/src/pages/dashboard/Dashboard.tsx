@@ -185,7 +185,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                             icon={<ClipboardCheck size={19} />}
                             class_name="highlight"
                             value={`${d.restaurante.orders_today}`}
-                            label={t('Pedidos hoje · {valor}', { value: money(d.restaurante.value_today) })}
+                            label={t('Pedidos hoje · {valor}', { valor: money(d.restaurante.value_today) })}
                             to="/orders"
                         />
                         <Kpi
@@ -267,7 +267,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                                 </span>
                             </div>
                             <div className="valor num">{money(x.revenue)}</div>
-                            <div className="linha" title={t('Antes: {valor}', { value: money(x.previous.revenue) })}>
+                            <div className="linha" title={t('Antes: {valor}', { valor: money(x.previous.revenue) })}>
                                 <Variation v={x.variation_revenue} />
                                 <span className="fraco">{t(compare)}</span>
                             </div>
@@ -313,8 +313,8 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                     class_name="info"
                     value={`${d.customers.total}`}
                     label={t('Clientes · {novos} novos · {compraram} compraram este mês', {
-                        new_ones: d.customers.new_this_month,
-                        bought: d.customers.bought_this_month,
+                        novos: d.customers.new_this_month,
+                        compraram: d.customers.bought_this_month,
                     })}
                 />
                 {d.stock && (
@@ -323,7 +323,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                         value={money(d.stock.cost_value)}
                         label={t('Valor do stock (custo) · {n} {produtos}', {
                             n: d.stock.products,
-                            products: t(terms.products).toLowerCase(),
+                            produtos: t(terms.products).toLowerCase(),
                         })}
                     />
                 )}
@@ -342,7 +342,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                             icon={<CalendarX size={19} />}
                             class_name={d.farmacia.expired_batches ? 'erro' : ''}
                             value={t('{n} lotes', { n: d.farmacia.expired_batches })}
-                            label={t('Expirados · {valor} parados', { value: money(d.farmacia.expired_value) })}
+                            label={t('Expirados · {valor} parados', { valor: money(d.farmacia.expired_value) })}
                             to="/expiries"
                         />
                         <Kpi
@@ -350,8 +350,8 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                             class_name={d.farmacia.expiring_batches ? 'aviso' : ''}
                             value={t('{n} lotes', { n: d.farmacia.expiring_batches })}
                             label={t('Expiram em {dias} dias · {valor}', {
-                                days: d.farmacia.alert_days,
-                                value: money(d.farmacia.expiring_value),
+                                dias: d.farmacia.alert_days,
+                                valor: money(d.farmacia.expiring_value),
                             })}
                             to="/expiries"
                         />
@@ -369,7 +369,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                             icon={<FileText size={19} />}
                             class_name="info"
                             value={`${d.quotes.open_quotes}`}
-                            label={t('Cotações em aberto · {valor}', { value: money(d.quotes.quotes_value) })}
+                            label={t('Cotações em aberto · {valor}', { valor: money(d.quotes.quotes_value) })}
                             to="/quotes"
                         />
                         <Kpi
@@ -390,7 +390,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                                 icon={<CalendarCheck size={19} />}
                                 class_name="info"
                                 value={`${d.operation.active_reservations}`}
-                                label={t('Reservas activas · {valor} por receber', { value: money(d.operation.reservations_to_collect) })}
+                                label={t('Reservas activas · {valor} por receber', { valor: money(d.operation.reservations_to_collect) })}
                                 to="/reservations"
                             />
                         )}
@@ -402,7 +402,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                                 label={
                                     t('Crédito a receber') +
                                     (d.operation.overdue_receivables
-                                        ? t(' · {valor} vencido', { value: money(d.operation.overdue_receivables) })
+                                        ? t(' · {valor} vencido', { valor: money(d.operation.overdue_receivables) })
                                         : '')
                                 }
                                 to="/finance"
@@ -434,8 +434,8 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                     <Bars
                         labelsEach={5}
                         points={d.days.map((x: any) => ({
-                            label: date(x.dia).slice(0, 5),
-                            hint: t('{data} · {n} vendas', { date: date(x.dia), n: x.sales }),
+                            label: date(x.day).slice(0, 5),
+                            hint: t('{data} · {n} vendas', { data: date(x.day), n: x.sales }),
                             values: manager ? [x.revenue, x.profit] : [x.revenue],
                         }))}
                         series={
@@ -489,8 +489,8 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                     </div>
                     <Bars
                         points={d.months.map((x: any) => ({
-                            label: monthShort(Number(x.mes.slice(5, 7)) - 1),
-                            hint: t('{data} · {n} vendas', { date: monthShort(Number(x.mes.slice(5, 7)) - 1), n: x.sales }),
+                            label: monthShort(Number(x.month.slice(5, 7)) - 1),
+                            hint: t('{data} · {n} vendas', { data: monthShort(Number(x.month.slice(5, 7)) - 1), n: x.sales }),
                             values: manager ? [x.revenue, x.profit] : [x.revenue],
                         }))}
                         series={
@@ -578,7 +578,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                                                 </span>
                                             </span>
                                             <span className={`tag ${l.days < 0 ? 'erro' : 'aviso'}`}>
-                                                {l.days < 0 ? t('expirou {data}', { date: date(l.expiry) }) : t('{n} dias', { n: l.days })}
+                                                {l.days < 0 ? t('expirou {data}', { data: date(l.expiry) }) : t('{n} dias', { n: l.days })}
                                             </span>
                                         </li>
                                     ))}

@@ -233,14 +233,14 @@ export default function CalculatorPanel({ rateIva }: { rateIva: number }) {
                                 <B
                                     a={{ t: 'iva', more: true, rate: rateIva }}
                                     className="duplo iva op"
-                                    title={t('Junta o IVA de {taxa}% ao valor', { rate: rateIva })}
+                                    title={t('Junta o IVA de {taxa}% ao valor', { taxa: rateIva })}
                                 >
-                                    {t('+ IVA {taxa}%', { rate: rateIva })}
+                                    {t('+ IVA {taxa}%', { taxa: rateIva })}
                                 </B>
                                 <B
                                     a={{ t: 'iva', more: false, rate: rateIva }}
                                     className="duplo iva op"
-                                    title={t('Tira o IVA de {taxa}% de um valor com IVA', { rate: rateIva })}
+                                    title={t('Tira o IVA de {taxa}% de um valor com IVA', { taxa: rateIva })}
                                 >
                                     {t('Sem IVA')}
                                 </B>

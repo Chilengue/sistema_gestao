@@ -26,8 +26,8 @@ function BannerDisk() {
             <span className="cresce">
                 <b>
                     {t('O espaço em disco da empresa está cheio ({usado} de {limite}).', {
-                        used: sizeDisk(a.used),
-                        limit: sizeDisk(a.limit),
+                        usado: sizeDisk(a.used),
+                        limite: sizeDisk(a.limit),
                     })}
                 </b>{' '}
                 {t('Pode continuar a vender, mas não pode carregar fotos nem criar novos produtos, clientes ou fornecedores.')}
@@ -50,7 +50,7 @@ function Banner() {
         l.status === 'teste' ? (
             <>
                 {t('Período grátis:')} <b>{t(l.days === 1 ? 'falta {n} dia' : 'faltam {n} dias', { n: l.days ?? 0 })}</b> (
-                {t('até {data}', { date: date(l.license_until) })}). {t('Depois disso algumas funções ficam bloqueadas até ao pagamento.')}
+                {t('até {data}', { data: date(l.license_until) })}). {t('Depois disso algumas funções ficam bloqueadas até ao pagamento.')}
             </>
         ) : l.status === 'a_end' ? (
             <>

@@ -11,7 +11,7 @@ import { registerPwa } from '@/shared/services/pwa';
 // aplicação instalável (PWA): service worker, botão «Instalar aplicação» e som dos avisos
 registerPwa();
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('raiz')!).render(
     <StrictMode>
         <ProviderLanguage>
             <BrowserRouter>

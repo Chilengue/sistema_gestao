@@ -32,7 +32,7 @@ async function start() {
     await createFirstAdmin();
     const server = createApp().listen(env.PORT, () => {
         console.log(`✔ Servidor em http://localhost:${env.PORT}  (${env.NODE_ENV}, fuso ${env.TIME_ZONE}, BD como "${role.user}")`);
-        console.log(`  Painel da plataforma: http://localhost:${env.PORT}/plataforma`);
+        console.log(`  Painel da plataforma: http://localhost:${env.PORT}/platform`);
     });
     const stop = () => server.close(() => sequelize.close().then(() => process.exit(0)));
     process.on('SIGINT', stop);

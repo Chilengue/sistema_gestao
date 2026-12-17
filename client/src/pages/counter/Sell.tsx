@@ -119,7 +119,7 @@ export default function Sell() {
 
     // troca: /sell?troca=12 → o crédito da devolução 12 entra no carrinho
     useEffect(() => {
-        const id = Number(params.get('troca'));
+        const id = Number(params.get('exchange'));
         if (!id) return;
         api.get(`/returns/${id}`)
             .then((d) => {
