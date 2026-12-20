@@ -5,6 +5,7 @@ import { Category, Supplier, Product } from '../../models';
 import { notFound, badRequest } from '../../shared/errors';
 import type { Session } from '../../middleware/auth';
 import { entryWith } from '../stock/stock.service';
+import { r3 } from '../../shared/utils/validation';
 import { validateIcon } from '../files/files.routes';
 import type { ProductData } from './products.schema';
 
@@ -29,7 +30,7 @@ export async function list(companyId: number, f: { q?: string; category?: number
                 OR lower(p.active_ingredient) LIKE $2 OR lower(p.brand) LIKE $2)
            AND ($3::int IS NULL OR p.category_id = $3)
            AND (NOT $4 OR (p.track_stock AND p.stock <= p.min_stock))
-         ORDER BY p.name LIMIT 500`,
+         ORDER BY p.name LIMIT 5000`,
         [companyId, term, f.category || null, !!f.low, !!f.inactive, (f.q || '').trim()],
     );
 }
@@ -41,7 +42,7 @@ export async function get(companyId: number, id: number) {
 }
 
 /** Campos de farmácia só existem na farmácia; na ferragem ficam desligados. */
-function adjustOnType(d: ProductData, type: Session['type']): ProductData {
+export function adjustOnType(d: ProductData, type: Session['type']): ProductData {
     if (type !== 'farmacia')
         return { ...d, requires_prescription: false, track_batches: false, active_ingredient: '', dosage: '', method: '' };
     return d;
@@ -105,6 +106,56 @@ export async function create(s: Session, data: ProductData) {
         return p.id as number;
     });
     return get(s.eid, id);
+}
+
+/**
+ * Muitos produtos NOVOS de uma vez (Excel), em blocos: um a um, 2000 produtos demoravam mais de meio minuto.
+ * O resultado é o mesmo de create(). Quem chama já validou os dados e obteve category_id/supplier_id da própria empresa.
+ */
+export async function createMany(s: Session, all: ProductData[]) {
+    const BLOCK = 500;
+    await transaction(async (c) => {
+        for (let i = 0; i < all.length; i += BLOCK) {
+            const block = all.slice(i, i + BLOCK).map((d) => adjustOnType(d, s.type));
+            const created: any[] = await Product.bulkCreate(
+                block.map((d) => ({ ...choose(d), stock: d.track_stock ? r3(d.initial_stock) : 0, company_id: s.eid })),
+                { returning: true },
+            );
+            const entries = block
+                .map((d, j) => ({ d, id: created[j].id as number }))
+                .filter(({ d }) => d.track_stock && d.initial_stock > 0);
+            if (!entries.length) continue;
+            const batches = new Map<number, number>();
+            const withBatch = entries.filter(({ d }) => d.track_batches);
+            if (withBatch.length) {
+                const { rows } = await c.query<{ id: number; product_id: number }>(
+                    `INSERT INTO batches (company_id, product_id, number, expiry, quantity)
+                     SELECT $1, * FROM unnest($2::int[], $3::text[], $4::date[], $5::numeric[]) RETURNING id, product_id`,
+                    [
+                        s.eid,
+                        withBatch.map((e) => e.id),
+                        withBatch.map(({ d }) => d.batch_initial.toUpperCase()),
+                        withBatch.map(({ d }) => d.expiry_initial),
+                        withBatch.map(({ d }) => r3(d.initial_stock)),
+                    ],
+                );
+                rows.forEach((b) => batches.set(b.product_id, b.id));
+            }
+            await c.query(
+                `INSERT INTO stock_movements (company_id, product_id, batch_id, type, quantity, balance_after, unit_cost, document, reason, user_id)
+                 SELECT $1, x.id, x.batch, 'entrada', x.qty, x.qty, x.cost, 'Stock inicial', '', $2
+                 FROM unnest($3::int[], $4::int[], $5::numeric[], $6::numeric[]) WITH ORDINALITY AS x(id, batch, qty, cost, n) ORDER BY x.n`,
+                [
+                    s.eid,
+                    s.uid,
+                    entries.map((e) => e.id),
+                    entries.map((e) => batches.get(e.id) ?? null),
+                    entries.map(({ d }) => r3(d.initial_stock)),
+                    entries.map(({ d }) => d.cost_price),
+                ],
+            );
+        }
+    });
 }
 
 export async function update(s: Session, id: number, data: ProductData) {

@@ -91,7 +91,7 @@ r.post('/', validateBody(schema), async (req, res) => {
         );
         if (expiry < today) throw badRequest('A data de validade não pode ser antes de hoje.', { expiry: 'Data no passado.' });
         const iva = calculateIva(subtotal - d.discount, d.with_vat ?? config.receipt.show_vat, config.receipt);
-        const number = await nextNumber(c, s.eid, 'quote');
+        const number = await nextNumber(c, s.eid, 'orcamento');
         const {
             rows: [o],
         } = await c.query<{ id: number }>(

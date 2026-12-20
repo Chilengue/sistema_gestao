@@ -1,5 +1,6 @@
 // shared/components/Graficos.tsx — gráficos simples em SVG (sem bibliotecas): barras verticais e horizontais.
 import { useState } from 'react';
+import { t } from '@/shared/i18n';
 import { money, moneyShort } from '@/shared/utils/formatting';
 
 interface Series {
@@ -18,15 +19,17 @@ export function Bars({
     series,
     height = 200,
     labelsEach = 1,
+    width: L = 640,
 }: {
     points: Point[];
     series: Series[];
     height?: number;
     labelsEach?: number;
+    /** largura do desenho: maior = letras mais pequenas (para cartões a toda a largura) */
+    width?: number;
 }) {
     const [focus, setFocus] = useState<number | null>(null);
-    const L = 640,
-        left = 44,
+    const left = 44,
         base = height - 22,
         top = 8;
     const max = Math.max(1, ...points.flatMap((p) => p.values));
@@ -101,11 +104,14 @@ export function Bars({
 export function BarsH({
     items,
     formatting = money,
+    max: top,
 }: {
     items: { name: string; value: number; color?: string; extra?: string }[];
     formatting?: (n: number) => string;
+    /** valor da barra cheia (ex.: 100 para percentagens); por omissão, o maior */
+    max?: number;
 }) {
-    const max = Math.max(1, ...items.map((i) => i.value));
+    const max = top ?? Math.max(1, ...items.map((i) => i.value));
     return (
         <div>
             {items.map((i, k) => (
@@ -115,11 +121,64 @@ export function BarsH({
                         {i.extra && <span className="fraco"> · {i.extra}</span>}
                     </span>
                     <span className="trilho">
-                        <span className="enchimento" style={{ width: `${(i.value / max) * 100}%`, background: i.color }} />
+                        <span className="enchimento" style={{ width: `${Math.max(0, (i.value / max) * 100)}%`, background: i.color }} />
                     </span>
                     <b className="num">{formatting(i.value)}</b>
                 </div>
             ))}
+        </div>
+    );
+}
+
+/** Vendas por dia da semana e hora: um só tom, do claro (poucas) ao escuro (muitas). */
+export function HeatWeek({ cells, days }: { cells: { weekday: number; hour: number; sales: number; total: number }[]; days: string[] }) {
+    const [focus, setFocus] = useState<string | null>(null);
+    if (!cells.length) return null;
+    const first = Math.min(...cells.map((c) => c.hour));
+    const last = Math.max(...cells.map((c) => c.hour));
+    const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    const max = Math.max(...cells.map((c) => c.sales));
+    const at = new Map(cells.map((c) => [`${c.weekday}-${c.hour}`, c]));
+    const each = Math.ceil(hours.length / 12);
+    const text = (key: string) => {
+        const [w, h] = key.split('-').map(Number);
+        const c = at.get(key);
+        return `${days[w - 1]}, ${h}h–${h + 1}h: ${t('{n} vendas', { n: c?.sales || 0 })}${c ? ` · ${money(c.total)}` : ''}`;
+    };
+    return (
+        <div>
+            <div className="mapa-horas" style={{ gridTemplateColumns: `34px repeat(${hours.length}, minmax(0, 1fr))` }}>
+                {days.map((d, i) => [
+                    <span key={d} className="fraco">
+                        {d.slice(0, 3)}
+                    </span>,
+                    ...hours.map((h) => {
+                        const key = `${i + 1}-${h}`;
+                        const n = at.get(key)?.sales || 0;
+                        return (
+                            <button
+                                type="button"
+                                key={key}
+                                aria-label={text(key)}
+                                onMouseEnter={() => setFocus(key)}
+                                onMouseLeave={() => setFocus(null)}
+                                onFocus={() => setFocus(key)}
+                                onClick={() => setFocus(key)}
+                                style={n ? { background: `color-mix(in srgb, var(--pri) ${15 + (n / max) * 85}%, var(--sup))` } : undefined}
+                            />
+                        );
+                    }),
+                ])}
+                <span />
+                {hours.map((h, i) => (
+                    <span key={h} className="fraco hora">
+                        {i % each === 0 ? `${h}h` : ''}
+                    </span>
+                ))}
+            </div>
+            <div className="fraco num" style={{ minHeight: 20, marginTop: 6 }}>
+                {focus ? text(focus) : ''}
+            </div>
         </div>
     );
 }

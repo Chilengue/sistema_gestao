@@ -32,6 +32,7 @@ export function createApp() {
         }),
     );
     app.use(cors({ origin: env.WEB_ORIGIN.split(',').map((o) => o.trim()), credentials: true }));
+    app.use('/api/products/import', express.json({ limit: '5mb' })); // até 2000 produtos do Excel
     app.use(express.json({ limit: '1mb' }));
     app.use(cookieParser());
     app.use(registerOrders); // console: quem fez o quê (só alterações e erros; LOG_REQUESTS=todos mostra tudo)

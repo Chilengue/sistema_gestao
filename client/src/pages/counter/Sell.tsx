@@ -34,6 +34,8 @@ import { money, METHODS, qty, qtyUnit, date, phonePretty, todayIso, todayMoreIso
 import { FormCustomer, type Customer } from '@/pages/management/Customers';
 import { isPhoto, Icon, IconZoomable } from '@/shared/components/Icons';
 
+/** Cartões desenhados de uma vez: com milhares de produtos o ecrã ficava lento (a pesquisa procura em todos). */
+const MAX_CARDS = 300;
 type PurchaseType = 'individual' | 'empresa';
 
 interface Line {
@@ -405,7 +407,7 @@ export default function Sell() {
                             )}
                         </div>
                     ) : (
-                        visible.map((p) => {
+                        visible.slice(0, MAX_CARDS).map((p) => {
                             const disp = available(p);
                             const icon = p.icon || iconCategory(p.category_id);
                             const color = p.category_color || '#64748b';
@@ -466,6 +468,11 @@ export default function Sell() {
                                 </button>
                             );
                         })
+                    )}
+                    {visible.length > MAX_CARDS && (
+                        <div className="fraco" style={{ gridColumn: '1/-1', textAlign: 'center' }}>
+                            {`A mostrar ${MAX_CARDS} de ${visible.length}. Procure pelo nome ou código para ver os outros.`}
+                        </div>
                     )}
                 </div>
             </section>

@@ -122,7 +122,7 @@ export const modeDarkActive = () => appearance.mode === 'escuro' || (appearance.
 function paint() {
     const root = document.documentElement;
     const dark = modeDarkActive();
-    root.dataset.theme = dark ? 'escuro' : 'claro';
+    root.dataset.tema = dark ? 'escuro' : 'claro';
     root.style.colorScheme = dark ? 'dark' : 'light'; // barras de deslocamento, calendários… no tom certo
     if (!colorsCompany) return;
     const c = { ...colorsCompany, menu: appearance.menu || colorsCompany.menu };

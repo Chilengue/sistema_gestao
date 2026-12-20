@@ -76,36 +76,12 @@ async function main() {
         await withCompany(f.eid, async () => {
             await openCashRegister(f, 2000, 'Demo');
             const meds: any[] = [
-                [
-                    'Paracetamol 500mg',
-                    'Analgésicos e antipiréticos',
-                    'comprimido',
-                    'cash_register',
-                    20,
-                    5,
-                    85,
-                    2.8,
-                    'Paracetamol',
-                    '500mg',
-                    false,
-                ],
-                ['Ibuprofeno 400mg', 'Anti-inflamatórios', 'comprimido', 'cash_register', 20, 8, 140, 4.5, 'Ibuprofeno', '400mg', false],
-                ['Amoxicilina 500mg', 'Antibióticos', 'cápsula', 'cash_register', 16, 15, 220, 8, 'Amoxicilina', '500mg', true],
-                [
-                    'Coartem 20/120',
-                    'Antibióticos',
-                    'comprimido',
-                    'cash_register',
-                    24,
-                    12,
-                    260,
-                    7,
-                    'Artemeter + Lumefantrina',
-                    '20/120mg',
-                    true,
-                ],
+                ['Paracetamol 500mg', 'Analgésicos e antipiréticos', 'comprimido', 'caixa', 20, 5, 85, 2.8, 'Paracetamol', '500mg', false],
+                ['Ibuprofeno 400mg', 'Anti-inflamatórios', 'comprimido', 'caixa', 20, 8, 140, 4.5, 'Ibuprofeno', '400mg', false],
+                ['Amoxicilina 500mg', 'Antibióticos', 'cápsula', 'caixa', 16, 15, 220, 8, 'Amoxicilina', '500mg', true],
+                ['Coartem 20/120', 'Antibióticos', 'comprimido', 'caixa', 24, 12, 260, 7, 'Artemeter + Lumefantrina', '20/120mg', true],
                 ['Vitamina C 1000mg', 'Vitaminas e suplementos', 'comprimido', 'tubo', 20, 9, 160, 5, 'Ácido ascórbico', '1000mg', false],
-                ['Sais de reidratação oral', 'Primeiros socorros', 'saqueta', 'cash_register', 10, 15, 130, 8, 'SRO', '', false],
+                ['Sais de reidratação oral', 'Primeiros socorros', 'saqueta', 'caixa', 10, 15, 130, 8, 'SRO', '', false],
                 [
                     'Xarope para a tosse 100ml',
                     'Analgésicos e antipiréticos',
@@ -119,13 +95,13 @@ async function main() {
                     '15mg/5ml',
                     false,
                 ],
-                ['Fraldas bebé M (pacote)', 'Bebé e mamã', 'pack', '', 0, 520, 0, 360, '', '', false],
+                ['Fraldas bebé M (pacote)', 'Bebé e mamã', 'pacote', '', 0, 520, 0, 360, '', '', false],
                 ['Protector solar FPS50', 'Dermocosmética', 'un', '', 0, 890, 0, 560, '', '', false],
                 ['Ligadura elástica 10cm', 'Primeiros socorros', 'un', '', 0, 95, 0, 50, '', '', false],
             ];
             const ids: { id: number; pack: boolean }[] = [];
             for (const [name, cat, un, pack, nPack, pv, pe, pc, pa, dos, rec] of meds) {
-                const batch = !['pack', 'un'].includes(un);
+                const batch = !['pacote', 'un'].includes(un);
                 const d = productSchema.parse({
                     name,
                     category_id: await catId(f, cat),
@@ -178,12 +154,12 @@ async function main() {
         await withCompany(g.eid, async () => {
             await openCashRegister(g, 5000, 'Demo');
             const mats: any[] = [
-                ['Cimento Portland 42.5', 'Cimento e agregados', 'kg', true, 'bag', 50, 12, 560, 9, 0, 0],
-                ['Varão de ferro 12mm', 'Ferro e aço', 'bar', false, '', 0, 480, 0, 380, 450, 20],
-                ['Pregos 3"', 'Parafusos e pregos', 'kg', true, 'cash_register', 25, 150, 3400, 100, 130, 10],
+                ['Cimento Portland 42.5', 'Cimento e agregados', 'kg', true, 'saco', 50, 12, 560, 9, 0, 0],
+                ['Varão de ferro 12mm', 'Ferro e aço', 'barra', false, '', 0, 480, 0, 380, 450, 20],
+                ['Pregos 3"', 'Parafusos e pregos', 'kg', true, 'caixa', 25, 150, 3400, 100, 130, 10],
                 ['Arame queimado', 'Ferro e aço', 'kg', true, 'rolo', 25, 140, 3200, 95, 0, 0],
                 ['Tinta plástica branca', 'Tintas', 'litro', false, 'balde', 20, 210, 3900, 140, 0, 0],
-                ['Tubo PVC 1/2"', 'Canalização', 'm', true, 'bar', 6, 45, 250, 28, 0, 0],
+                ['Tubo PVC 1/2"', 'Canalização', 'm', true, 'barra', 6, 45, 250, 28, 0, 0],
                 ['Cabo eléctrico 2,5mm', 'Electricidade', 'm', true, 'rolo', 100, 38, 3500, 24, 0, 0],
                 ['Areia grossa', 'Cimento e agregados', 'm³', true, '', 0, 1800, 0, 1200, 0, 0],
                 ['Martelo de carpinteiro', 'Ferramentas', 'un', false, '', 0, 650, 0, 420, 0, 0],
@@ -232,13 +208,13 @@ async function main() {
             await openCashRegister(l, 1500, 'Demo');
             const arts: any[] = [
                 ['Arroz 25kg', 'Mercearia', 'un', false, '', 0, 1450, 0, 1150],
-                ['Óleo alimentar 1L', 'Mercearia', 'garrafa', false, 'cash_register', 12, 145, 1650, 110],
-                ['Açúcar castanho 1kg', 'Mercearia', 'kg', true, 'bag', 25, 85, 2000, 65],
+                ['Óleo alimentar 1L', 'Mercearia', 'garrafa', false, 'caixa', 12, 145, 1650, 110],
+                ['Açúcar castanho 1kg', 'Mercearia', 'kg', true, 'saco', 25, 85, 2000, 65],
                 ['Refrigerante 330ml', 'Bebidas', 'lata', false, 'fardo', 24, 45, 960, 30],
                 ['Água mineral 1,5L', 'Bebidas', 'garrafa', false, 'fardo', 6, 50, 270, 33],
-                ['Sabão em barra', 'Higiene e limpeza', 'un', false, 'cash_register', 40, 35, 1250, 22],
+                ['Sabão em barra', 'Higiene e limpeza', 'un', false, 'caixa', 40, 35, 1250, 22],
                 ['Detergente em pó 1kg', 'Higiene e limpeza', 'un', false, '', 0, 180, 0, 125],
-                ['Caderno A4 96 folhas', 'Papelaria', 'un', false, 'pack', 10, 75, 650, 45],
+                ['Caderno A4 96 folhas', 'Papelaria', 'un', false, 'pacote', 10, 75, 650, 45],
                 ['Chinelos', 'Vestuário e calçado', 'par', false, '', 0, 250, 0, 140],
                 ['Carregador USB', 'Electrónica', 'un', false, '', 0, 450, 0, 260],
             ];
@@ -299,21 +275,21 @@ async function main() {
                 // nome, categoria, ícone, descrição, unidade, preço, custo, controla stock
                 ['Salada mista', 'Entradas', '🥗', 'Alface, tomate, cebola, pepino e ovo cozido', 'dose', 180, 60, false],
                 ['Chamuças (4 un)', 'Entradas', '🥟', 'Chamuças de carne picada, estaladiças', 'dose', 150, 55, false],
-                ['Frango grelhado', 'Grelhados', '🍗', 'Meio frango à zambeziana com batata frita ou xima', 'dish', 450, 190, false],
-                ['Bife com ovo', 'Grelhados', '🥩', 'Bife de vaca, ovo estrelado, arroz e salada', 'dish', 520, 230, false],
+                ['Frango grelhado', 'Grelhados', '🍗', 'Meio frango à zambeziana com batata frita ou xima', 'prato', 450, 190, false],
+                ['Bife com ovo', 'Grelhados', '🥩', 'Bife de vaca, ovo estrelado, arroz e salada', 'prato', 520, 230, false],
                 [
                     'Matapa com caranguejo',
                     'Pratos principais',
                     '🥘',
                     'Folhas de mandioca com amendoim e coco, servida com arroz',
-                    'dish',
+                    'prato',
                     480,
                     200,
                     false,
                 ],
-                ['Caril de galinha', 'Pratos principais', '🍛', 'Caril suave com arroz branco', 'dish', 420, 170, false],
-                ['Camarão grelhado', 'Mariscos', '🦐', '500 g de camarão com molho de alho e limão', 'dish', 950, 520, false],
-                ['Peixe do dia', 'Mariscos', '🐟', 'Peixe fresco grelhado com legumes', 'dish', 600, 280, false],
+                ['Caril de galinha', 'Pratos principais', '🍛', 'Caril suave com arroz branco', 'prato', 420, 170, false],
+                ['Camarão grelhado', 'Mariscos', '🦐', '500 g de camarão com molho de alho e limão', 'prato', 950, 520, false],
+                ['Peixe do dia', 'Mariscos', '🐟', 'Peixe fresco grelhado com legumes', 'prato', 600, 280, false],
                 ['Batata frita', 'Acompanhamentos', '🍟', '', 'dose', 100, 30, false],
                 ['Xima', 'Acompanhamentos', '🍚', '', 'dose', 60, 15, false],
                 ['Pudim caseiro', 'Sobremesas', '🍮', 'Pudim de leite com caramelo', 'fatia', 120, 35, false],
@@ -513,6 +489,7 @@ async function salesOld(s: Session, prods: { id: number; pack: boolean }[], cust
 /** No fim da demo o caixa começa limpo (as vendas antigas não ficam no caixa de hoje). */
 async function clearCashRegisterDemo() {
     await query('UPDATE sales SET cash_register_id = NULL');
+    await query('DELETE FROM drawer_openings');
     await query('DELETE FROM cash_movements');
     await query('DELETE FROM cash_registers');
 }

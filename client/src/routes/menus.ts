@@ -22,6 +22,7 @@ import {
     ClipboardCheck,
     UtensilsCrossed,
     Star,
+    TrendingUp,
     type LucideIcon,
 } from 'lucide-react';
 import type { Role, Type } from '@/shared/contexts/SessionContext';
@@ -53,6 +54,7 @@ function menuRestaurant(role: Role): ItemMenu[] {
         { route: '/suppliers', name: 'Fornecedores', icon: Truck, group: 'Cardápio', roles: MANAGEMENT },
         { route: '/customers', name: 'Clientes', icon: Users, group: 'Gestão', roles: ALL },
         { route: '/finance', name: 'Financeiro', icon: Landmark, group: 'Gestão', roles: ALL },
+        { route: '/analysis', name: 'Análise', icon: TrendingUp, group: 'Gestão', roles: MANAGEMENT },
         { route: '/reports', name: 'Relatórios', icon: BarChart3, group: 'Gestão', roles: ALL },
         { route: '/settings', name: 'Configurações', icon: Settings, group: 'Gestão', roles: ['admin'] },
         { route: '/support', name: 'Ajuda e suporte', icon: LifeBuoy, group: 'Gestão', roles: ALL },
@@ -83,6 +85,7 @@ export function menuFrom(type: Type, role: Role): ItemMenu[] {
         { route: '/suppliers', name: 'Fornecedores', icon: Truck, group: 'Armazém', roles: MANAGEMENT },
         { route: '/customers', name: 'Clientes', icon: Users, group: 'Gestão', roles: ALL },
         { route: '/finance', name: 'Financeiro', icon: Landmark, group: 'Gestão', roles: ALL },
+        { route: '/analysis', name: 'Análise', icon: TrendingUp, group: 'Gestão', roles: MANAGEMENT },
         { route: '/reports', name: 'Relatórios', icon: BarChart3, group: 'Gestão', roles: ALL },
         { route: '/settings', name: 'Configurações', icon: Settings, group: 'Gestão', roles: ['admin'] },
         { route: '/support', name: 'Ajuda e suporte', icon: LifeBuoy, group: 'Gestão', roles: ALL },

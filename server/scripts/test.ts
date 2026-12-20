@@ -5,9 +5,11 @@
 //   PLATFORM_EMAIL=dono@plataforma.co.mz PLATFORM_PASSWORD=DonoSeguro2026  npm test
 // A aplicação liga-se com um utilizador SEM superpoderes, por isso o isolamento por empresa (RLS) é testado a sério.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { Client } from 'pg';
-import { sequelize, withCompany, withPlatform, query, um, checkRole, prepareIsolation } from '../src/db/connection';
+import { sequelize, withCompany, withPlatform, query, um, checkRole, prepareIsolation, runFile } from '../src/db/connection';
 import { migrate } from '../src/db/migrate';
 import { prepareBaseData } from '../src/db/create-db';
 import { createApp } from '../src/app';
@@ -207,7 +209,7 @@ async function main() {
         const r = await pharm.post('/products', {
             name: 'Paracetamol 500mg',
             unidade: 'comprimido',
-            embalagem: 'cash_register',
+            embalagem: 'caixa',
             pack_units: 20,
             sale_price: 5,
             pack_price: 90,
@@ -242,7 +244,7 @@ async function main() {
         const r = await pharm.post('/products', {
             name: 'Amoxicilina 500mg',
             unidade: 'cápsula',
-            embalagem: 'cash_register',
+            embalagem: 'caixa',
             pack_units: 16,
             sale_price: 12,
             cost_price: 7,
@@ -260,7 +262,7 @@ async function main() {
             name: 'Cimento Portland 42.5',
             unidade: 'kg',
             allow_fraction: true,
-            embalagem: 'bag',
+            embalagem: 'saco',
             pack_units: 50,
             sale_price: 12,
             pack_price: 550,
@@ -355,7 +357,7 @@ async function main() {
         salePharm = r.data.id;
         assert.equal(r.data.total, 120); // 90 + 6×5
         assert.equal(r.data.change_due, 80);
-        assert.equal(r.data.items[0].sale_unit, 'cash_register');
+        assert.equal(r.data.items[0].sale_unit, 'caixa');
         assert.equal(r.data.items[0].quantity, 20);
         assert.equal(r.data.items[0].batches[0].number, 'L000');
         const p = (await pharm.get(`/products/${paracetamol}`)).data;
@@ -687,7 +689,7 @@ async function main() {
         assert.equal(r.data.months.length, 12);
         const kg = r.data.units.find((u: any) => u.unidade === 'kg');
         assert.equal(kg.quantity, 20); // 12,5 kg pregos + 7,5 kg cimento
-        assert.equal(r.data.units.find((u: any) => u.unidade === 'bag').quantity, 12);
+        assert.equal(r.data.units.find((u: any) => u.unidade === 'saco').quantity, 12);
         assert.equal(r.data.quotes.converted_this_month, 1);
     });
     await check('farmácia: validades e receitas no painel', async () => {
@@ -1060,7 +1062,7 @@ async function main() {
         assert.ok(l.some((x: any) => x.id === 'expiries'));
         assert.ok(!(await hw.get('/reports')).data.some((x: any) => x.id === 'expiries'));
         const r = (await hw.get('/reports/sales-by-unit')).data;
-        assert.ok(r.lines.find((x: any) => x.unidade === 'bag'));
+        assert.ok(r.lines.find((x: any) => x.unidade === 'saco'));
         assert.ok(r.totals.total > 0);
     });
     await check('sino mostra crédito e stock', async () => {
@@ -1326,7 +1328,7 @@ async function main() {
             beb = cats.find((c: any) => c.name === 'Bebidas').id;
         let r = await manager.post('/products', {
             name: 'Frango grelhado',
-            unidade: 'dish',
+            unidade: 'prato',
             sale_price: 450,
             cost_price: 200,
             category_id: dish,
@@ -1511,6 +1513,274 @@ async function main() {
             'cancelado',
         );
         await withCompany(ePharm, async () => assert.equal((await um('SELECT count(*)::int AS n FROM orders')).n, 0));
+    });
+
+    console.log('\nProdutos por Excel e contadores');
+    const shop = new Customer();
+    let catBefore = 0;
+    const row = (line: number, o: object) => ({ line, unidade: 'un', sale_price: 10, ...o });
+    const imp = (c: Customer, rows: object[], confirm = false) => c.post('/products/import', { rows, confirm });
+    await check('Excel: conferir não guarda; confirmar cria produtos, categorias, fornecedores e stock', async () => {
+        const reg = await shop.post('/auth/register', {
+            company: { name: 'Mercearia Excel', type: 'comercio', phone: '823334455' },
+            admin: { name: 'Rui Excel', email: '', password: 'segredo123', confirm: 'segredo123' },
+        });
+        assert.equal(reg.status, 201, JSON.stringify(reg.data));
+        await shop.post('/categories', { name: 'Mercearia' }); // a empresa nova pode já trazer esta
+        catBefore = (await shop.get('/categories')).data.length;
+        const rows = [
+            row(2, {
+                name: 'Óleo 1L',
+                barcode: '0012345',
+                category: 'mercearia',
+                supplier: 'Armazém Sul',
+                sale_price: 145.5,
+                cost_price: 110,
+                initial_stock: 60,
+            }),
+            row(3, {
+                name: 'Arroz 25kg',
+                category: 'Cereais',
+                embalagem: 'saco',
+                pack_units: 2,
+                pack_price: 19,
+                wholesale_price: 9,
+                wholesale_qty: 5,
+            }),
+            row(5, { name: 'Sal', category: 'CEREAIS', track_stock: false }),
+        ];
+        const a = await imp(shop, rows);
+        assert.equal(a.status, 200, JSON.stringify(a.data));
+        assert.deepEqual([a.data.ready, a.data.saved, a.data.errors.length], [3, 0, 0], JSON.stringify(a.data));
+        assert.deepEqual([a.data.new_categories, a.data.new_suppliers], [['Cereais'], ['Armazém Sul']]);
+        assert.equal((await shop.get('/products')).data.length, 0, 'conferir não guarda');
+        assert.equal((await imp(shop, rows, true)).data.saved, 3);
+        const l = (await shop.get('/products')).data;
+        const oil = l.find((p: any) => p.name === 'Óleo 1L');
+        assert.deepEqual(
+            [oil.barcode, oil.category, oil.supplier, oil.sale_price, oil.cost_price, oil.stock],
+            ['0012345', 'Mercearia', 'Armazém Sul', 145.5, 110, 60],
+        );
+        const rice = l.find((p: any) => p.name === 'Arroz 25kg');
+        assert.deepEqual([rice.embalagem, rice.pack_units, rice.pack_price, rice.wholesale_price], ['saco', 2, 19, 9]);
+        assert.equal((await shop.get('/categories')).data.length, catBefore + 1);
+    });
+    await check('Excel: produto que já existe não é alterado', async () => {
+        const r = await imp(shop, [row(2, { name: ' óleo  1l', sale_price: 1, initial_stock: 999 }), row(3, { name: 'Açúcar' })], true);
+        assert.deepEqual([r.data.saved, r.data.existing.length], [1, 1], JSON.stringify(r.data));
+        const oil = (await shop.get('/products')).data.find((p: any) => p.name === 'Óleo 1L');
+        assert.deepEqual([oil.sale_price, oil.stock], [145.5, 60]);
+    });
+    await check('Excel: uma linha com erro e nada é guardado', async () => {
+        const rows = [
+            row(2, { name: 'Bom', category: 'Nova Categoria' }),
+            row(3, { name: 'Sem preço', sale_price: undefined }),
+            row(4, { name: 'Repetido A', barcode: '777888' }),
+            row(5, { name: 'Repetido B', barcode: '777888' }),
+            row(6, { name: 'Usado', barcode: '0012345' }),
+        ];
+        const a = await imp(shop, rows);
+        assert.deepEqual(
+            a.data.errors.map((e: any) => [e.line, e.field]),
+            [
+                [3, 'sale_price'],
+                [5, 'barcode'],
+                [6, 'barcode'],
+            ],
+            JSON.stringify(a.data.errors),
+        );
+        assert.equal((await imp(shop, rows, true)).status, 400);
+        assert.equal((await shop.get('/products')).data.length, 4);
+        assert.equal((await shop.get('/categories')).data.length, catBefore + 1);
+    });
+    await check('Excel: farmácia exige lote e validade do stock inicial; operador não carrega', async () => {
+        const med = { name: 'Ibuprofeno', dosage: '400mg', unidade: 'comprimido', track_batches: true, initial_stock: 30 };
+        const bad = await imp(pharm, [row(2, med)]);
+        assert.deepEqual(bad.data.errors.map((e: any) => e.field).sort(), ['batch_initial', 'expiry_initial']);
+        const ok2 = await imp(pharm, [row(2, { ...med, batch_initial: 'X1', expiry_initial: '2099-12-31' })], true);
+        assert.equal(ok2.data.saved, 1, JSON.stringify(ok2.data));
+        const p = (await pharm.get('/products?q=ibuprofeno')).data[0];
+        const b = (await pharm.get(`/stock/batches/${p.id}`)).data;
+        assert.deepEqual([b[0].number, b[0].quantity], ['X1', 30]);
+        assert.equal((await imp(waiter, [row(2, { name: 'Pirata' })], true)).status, 403);
+    });
+    await check('Excel: o produto fica igual ao registado no formulário (stock, custo, lote e movimento)', async () => {
+        const base = {
+            unidade: 'comprimido',
+            sale_price: 7.5,
+            cost_price: 3.25,
+            embalagem: 'caixa',
+            pack_units: 20,
+            pack_price: 140,
+            min_stock: 5,
+            active_ingredient: 'Cetirizina',
+            dosage: '10mg',
+            method: 'Comprimido',
+            requires_prescription: true,
+            track_batches: true,
+            initial_stock: 40,
+            batch_initial: 'ab-1',
+            expiry_initial: '2099-06-30',
+            description: 'Teste',
+            icon: '💊',
+        };
+        assert.equal((await pharm.post('/products', { ...base, name: 'Igual Form' })).status, 201);
+        assert.equal((await imp(pharm, [row(2, { ...base, name: 'Igual Excel' })], true)).data.saved, 1);
+        const full = async (name: string) => {
+            const p = (await pharm.get('/products?q=' + encodeURIComponent(name))).data[0];
+            return withCompany(ePharm, async () => {
+                const clean = (x: any, ...drop: string[]) => Object.fromEntries(Object.entries(x).filter(([k]) => !drop.includes(k)));
+                const ids = ['id', 'name', 'product_id', 'batch_id', 'created_at', 'updated_at'];
+                const rows = async (sql: string) => (await query<any>(sql, [p.id])).map((x) => clean(x, ...ids));
+                return {
+                    product: await rows('SELECT * FROM products WHERE id = $1'),
+                    batches: await rows('SELECT * FROM batches WHERE product_id = $1'),
+                    moves: await rows('SELECT *, batch_id IS NOT NULL AS has_batch FROM stock_movements WHERE product_id = $1'),
+                };
+            });
+        };
+        const excel = await full('Igual Excel');
+        assert.equal(excel.moves.length, 1);
+        assert.deepEqual(excel, await full('Igual Form'));
+    });
+    await check('Excel: 2000 produtos de uma vez (mais do que isso é recusado)', async () => {
+        const many = Array.from({ length: 2000 }, (_, i) =>
+            row(i + 2, { name: `Artigo ${i}`, code: `A${i}`, description: 'd'.repeat(300), initial_stock: 5, category: 'Lote grande' }),
+        );
+        assert.equal((await imp(shop, [...many, row(2002, { name: 'A mais' })])).status, 400);
+        const t = Date.now();
+        const r = await imp(shop, many, true);
+        assert.equal(r.data.saved, 2000, JSON.stringify(r.data).slice(0, 300));
+        console.log(`    (2000 produtos em ${((Date.now() - t) / 1000).toFixed(1)} s)`);
+        assert.equal((await shop.get('/products')).data.length, 2004);
+    });
+    await check('migração 011: numeração das cotações continua e unidades voltam ao português', async () => {
+        const p = (await shop.get('/products?q=sal')).data.find((x: any) => x.name === 'Sal');
+        const quote = { customer_name: 'Obra', items: [{ product_id: p.id, mode: 'unidade', qty: 1 }] };
+        const q1 = await shop.post('/quotes', quote);
+        assert.equal(q1.status, 201, JSON.stringify(q1.data));
+        const id = (await shop.get('/auth/me')).data.company.id;
+        // como ficou numa empresa com a versão anterior: contador com outro nome e unidades em inglês
+        await withCompany(id, async () => {
+            await query("UPDATE counters SET type = 'quote' WHERE type = 'orcamento'");
+            await query("UPDATE products SET embalagem = 'cash_register', pack_units = 2, unidade = 'bag' WHERE id = $1", [p.id]);
+        });
+        await runFile(fs.readFileSync(path.resolve(__dirname, '../src/db/migrations/011_fix_counters_units.sql'), 'utf8'));
+        const q2 = await shop.post('/quotes', quote);
+        assert.equal(q2.status, 201, JSON.stringify(q2.data));
+        const numbers = await withCompany(id, () => query<any>('SELECT number FROM quotes ORDER BY id'));
+        assert.equal(numbers[1].number, numbers[0].number + 1);
+        const after = (await shop.get(`/products/${p.id}`)).data;
+        assert.deepEqual([after.embalagem, after.unidade], ['caixa', 'saco']);
+    });
+
+    console.log('\nAnálise de vendas');
+    await check('análise: mais vendidos, nunca vendidos, parados, a subir e a descer, categorias, pares e conselhos', async () => {
+        const c = new Customer();
+        const reg = await c.post('/auth/register', {
+            company: { name: 'Bar Análise', type: 'restaurante', phone: '825556677' },
+            admin: { name: 'Lina Dona', email: '', password: 'segredo123', confirm: 'segredo123' },
+        });
+        assert.equal(reg.status, 201, JSON.stringify(reg.data));
+        const item = (line: number, name: string, sale_price: number, cost_price: number, o: object = {}) =>
+            row(line, { name, sale_price, cost_price, unidade: 'prato', track_stock: false, ...o });
+        const r = await imp(
+            c,
+            [
+                item(2, 'Frango', 400, 200, { category: 'Grelhas' }),
+                item(3, 'Batata', 100, 20, { category: 'Acompanha' }),
+                item(4, 'Caril', 300, 100, { category: 'Grelhas' }),
+                item(5, 'Sopa', 80, 30),
+                item(6, 'Vinho', 500, 250, { track_stock: true, initial_stock: 4, unidade: 'garrafa' }),
+            ],
+            true,
+        );
+        assert.equal(r.data.saved, 5, JSON.stringify(r.data));
+        const id = Object.fromEntries((await c.get('/products')).data.map((p: any) => [p.name, p.id]));
+        const eid = (await c.get('/auth/me')).data.company.id;
+        await c.post('/cash-register/open', { background: 0 });
+        const sell = async (items: [string, number][], daysAgo: number, total: number) => {
+            const v = await c.post('/sales', {
+                items: items.map(([n, qty]) => ({ product_id: id[n], mode: 'unidade', qty })),
+                payments: [{ method: 'numerario', value: total }],
+            });
+            assert.equal(v.status, 201, JSON.stringify(v.data));
+            await withCompany(eid, () =>
+                query(`UPDATE sales SET created_at = CURRENT_DATE - $1::int + interval '12 hours' WHERE id = $2`, [daysAgo, v.data.id]),
+            );
+            return v.data.id;
+        };
+        for (let i = 1; i <= 5; i++)
+            await sell(
+                [
+                    ['Frango', 1],
+                    ['Batata', 3],
+                ],
+                i,
+                700,
+            );
+        await sell([['Caril', 1]], 2, 300);
+        for (let i = 0; i < 4; i++) await sell([['Caril', 1]], 12 + i, 300); // período anterior (10 dias antes)
+        await sell([['Sopa', 1]], 100, 80); // vendeu há muito tempo
+        const bad = await sell([['Sopa', 9]], 1, 720);
+        assert.equal((await c.post(`/sales/${bad}/cancel`, { reason: 'Engano do teste' })).status, 200);
+        await withCompany(eid, () => query(`UPDATE products SET created_at = now() - interval '200 days'`));
+
+        const day = (n: number) => new Date(Date.now() + 2 * 3600e3 - n * 864e5).toISOString().slice(0, 10); // Maputo
+        const a = await c.get(`/reports/analysis?from=${day(9)}&until=${day(0)}`);
+        assert.equal(a.status, 200, JSON.stringify(a.data));
+        const d = a.data;
+        const names = (l: any[]) => l.map((p) => p.name);
+        assert.deepEqual([d.totals.sales, d.totals.revenue, d.before.sales, d.before.revenue], [6, 3800, 4, 1200]);
+        assert.equal(d.totals.profit, 5 * 200 + 15 * 80 + 200);
+        assert.deepEqual(names(d.top.total), ['Frango', 'Batata', 'Caril'], 'vendas canceladas não contam');
+        assert.deepEqual([d.top.quantity[0].name, d.top.quantity[0].quantity, d.top.profit[0].name], ['Batata', 15, 'Batata']);
+        assert.deepEqual(names(d.lists.low.lines), ['Caril', 'Batata', 'Frango']);
+        assert.deepEqual([names(d.lists.never.lines), d.lists.never.stuck], [['Vinho'], 1000]);
+        assert.deepEqual([names(d.lists.idle.lines), d.lists.idle.lines[0].last_sale], [['Sopa'], day(100)]);
+        assert.deepEqual([names(d.lists.falling.lines), d.lists.falling.lines[0].change], [['Caril'], -900]);
+        assert.deepEqual(names(d.lists.rising.lines), ['Frango', 'Batata']);
+        assert.deepEqual(
+            d.categories.total.map((x: any) => [x.name, x.total]),
+            [
+                ['Grelhas', 2300],
+                ['Acompanha', 1500],
+            ],
+        );
+        assert.deepEqual(d.pairs, [{ a: 'Frango', b: 'Batata', times: 5, share: 100 }]);
+        assert.equal(d.trend.length, 10);
+        assert.equal(
+            d.trend.reduce((s: number, x: any) => s + x.revenue, 0),
+            3800,
+        );
+        assert.equal(
+            d.heat.reduce((s: number, x: any) => s + x.sales, 0),
+            6,
+        );
+        assert.ok(
+            d.heat.every((x: any) => x.hour === 12),
+            'hora do país',
+        );
+        const kinds = d.advice.map((x: any) => x.kind);
+        assert.ok(['never', 'idle', 'combo'].every((k) => kinds.includes(k)) && !kinds.includes('peak'), kinds.join());
+        for (const [n, unit] of [
+            [90, 'week'],
+            [400, 'month'],
+        ] as const) {
+            const g = (await c.get(`/reports/analysis?from=${day(n)}&until=${day(0)}`)).data;
+            assert.equal(g.unit, unit);
+            assert.equal(
+                g.trend.reduce((s: number, x: any) => s + x.revenue, 0),
+                g.totals.revenue,
+                `o gráfico por ${unit} soma tudo`,
+            );
+        }
+        assert.equal((await c.get(`/reports/analysis?from=${day(0)}&until=${day(5)}`)).status, 400);
+        assert.equal((await waiter.get('/reports/analysis')).status, 403, 'operador não vê ganhos');
+        assert.equal(
+            (await pharm.get('/reports/analysis')).data.lists.never.lines.some((p: any) => p.name === 'Vinho'),
+            false,
+        );
     });
 
     srv.close();

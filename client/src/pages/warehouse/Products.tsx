@@ -1,6 +1,6 @@
 // pages/armazem/Produtos.tsx — medicamentos (farmácia) ou materiais (ferragem). O formulário mostra só os campos do negócio.
 import { useState } from 'react';
-import { Ban, Check, Edit3, PackagePlus, Plus, Power, X } from 'lucide-react';
+import { Ban, Check, Edit3, FileSpreadsheet, PackagePlus, Plus, Power, X } from 'lucide-react';
 import { api, qs } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
 import { Alert, Header, Field, Loading, Entry, Choice, Toggle, Modal, SearchBox, Empty } from '@/shared/components/ui';
@@ -10,7 +10,11 @@ import { packPrice, hasPack, type Product } from '@/shared/utils/prices';
 import { date, money, qty } from '@/shared/utils/formatting';
 import { R, validate } from '@/shared/utils/validation';
 import { EntryStock } from './Stock';
+import { ImportProducts } from './ImportProducts';
 import { ChooseIcon, Icon, IconZoomable } from '@/shared/components/Icons';
+
+/** Linhas desenhadas de uma vez (a pesquisa procura em todos os produtos). */
+const MAX_LINES = 300;
 
 export default function Products() {
     const { type, terms } = useSession();
@@ -20,9 +24,10 @@ export default function Products() {
     const [inactive, setInactive] = useState(false);
     const [edit, setEdit] = useState<Product | 'novo' | null>(null);
     const [entry, setEntry] = useState<Product | null>(null);
+    const [excel, setExcel] = useState(false);
     const showError = useError();
     const alert_listeners = useWarning();
-    const { data: categories } = useData<any[]>(() => api.get('/categories'), []);
+    const { data: categories, reload: reloadCategories } = useData<any[]>(() => api.get('/categories'), []);
     const { data, loading, reload } = useData<Product[]>(
         () => api.get('/products' + qs({ q, category: cat, low: low ? 1 : '', inactive: inactive ? 1 : '' })),
         [q, cat, low, inactive],
@@ -63,6 +68,10 @@ export default function Products() {
                             : 'Venda à unidade, caixa ou fardo, com preço de grosso.'
                 }
             >
+                <button className="bt" onClick={() => setExcel(true)}>
+                    <FileSpreadsheet size={16} />
+                    Excel
+                </button>
                 <button className="bt pri" onClick={() => setEdit('novo')}>
                     <Plus size={16} />
                     {rest ? 'Novo prato / bebida' : `Novo ${terms.product.toLowerCase()}`}
@@ -106,7 +115,7 @@ export default function Products() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.map((p) => {
+                                {data.slice(0, MAX_LINES).map((p) => {
                                     const lowStock = p.track_stock && p.stock <= p.min_stock;
                                     return (
                                         <tr key={p.id} className={p.active ? '' : 'inativo'}>
@@ -244,6 +253,11 @@ export default function Products() {
                                 })}
                             </tbody>
                         </table>
+                        {data.length > MAX_LINES && (
+                            <div className="fraco" style={{ padding: 12, textAlign: 'center' }}>
+                                {`A mostrar ${MAX_LINES} de ${data.length}. Procure pelo nome ou código para ver os outros.`}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -251,10 +265,25 @@ export default function Products() {
                 <FormProduct
                     product={edit === 'novo' ? null : edit}
                     categories={categories || []}
+                    openExcel={() => {
+                        setEdit(null);
+                        setExcel(true);
+                    }}
                     close={() => setEdit(null)}
                     saved={() => {
                         setEdit(null);
                         reload();
+                    }}
+                />
+            )}
+            {excel && (
+                <ImportProducts
+                    categories={categories || []}
+                    close={() => setExcel(false)}
+                    saved={() => {
+                        setExcel(false);
+                        reload();
+                        reloadCategories();
                     }}
                 />
             )}
@@ -338,11 +367,13 @@ function PriceQuick({ product: p, changed }: { product: Product; changed: () => 
 function FormProduct({
     product,
     categories,
+    openExcel,
     close,
     saved,
 }: {
     product: Product | null;
     categories: any[];
+    openExcel: () => void;
     close: () => void;
     saved: () => void;
 }) {
@@ -357,7 +388,7 @@ function FormProduct({
         barcode: product?.barcode || '',
         category_id: product?.category_id ? String(product.category_id) : '',
         supplier_id: product?.supplier_id ? String(product.supplier_id) : '',
-        unidade: product?.unidade || (type === 'farmacia' ? 'comprimido' : type === 'restaurante' ? 'dish' : 'un'),
+        unidade: product?.unidade || (type === 'farmacia' ? 'comprimido' : type === 'restaurante' ? 'prato' : 'un'),
         allow_fraction: product?.allow_fraction ?? false,
         icon: product?.icon || '',
         description: product?.description || '',
@@ -447,6 +478,15 @@ function FormProduct({
         >
             <div className="pilha">
                 {errorGeneral && <Alert>{errorGeneral}</Alert>}
+                {!product && (
+                    <div className="linha quebra fraco">
+                        <span>Tem muitos produtos para registar?</span>
+                        <button type="button" className="bt p" onClick={openExcel}>
+                            <FileSpreadsheet size={15} />
+                            <span>Carregar por Excel</span>
+                        </button>
+                    </div>
+                )}
                 <div className="linha" style={{ gap: 14, alignItems: 'flex-start' }}>
                     <div className="campo">
                         <span>Ícone</span>

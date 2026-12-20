@@ -221,18 +221,18 @@ export const CATEGORY_ICONS: Record<string, string> = {
 export const UNITS: Record<CompanyType, { base: string[]; packs: string[] }> = {
     farmacia: {
         base: ['comprimido', 'cápsula', 'saqueta', 'ampola', 'frasco', 'tubo', 'un', 'ml'],
-        packs: ['cash_register', 'blister', 'frasco', 'pack'],
+        packs: ['caixa', 'blister', 'frasco', 'pacote'],
     },
     ferragem: {
-        base: ['un', 'kg', 'm', 'm²', 'm³', 'litro', 'bag', 'bar', 'rolo', 'par'],
-        packs: ['bag', 'cash_register', 'rolo', 'lata', 'pack', 'balde'],
+        base: ['un', 'kg', 'm', 'm²', 'm³', 'litro', 'saco', 'barra', 'rolo', 'par'],
+        packs: ['saco', 'caixa', 'rolo', 'lata', 'pacote', 'balde'],
     },
     comercio: {
-        base: ['un', 'kg', 'litro', 'garrafa', 'lata', 'pack', 'par', 'dúzia'],
-        packs: ['cash_register', 'grade', 'fardo', 'pack', 'bag', 'dúzia'],
+        base: ['un', 'kg', 'litro', 'garrafa', 'lata', 'pacote', 'par', 'dúzia'],
+        packs: ['caixa', 'grade', 'fardo', 'pacote', 'saco', 'dúzia'],
     },
     restaurante: {
-        base: ['dish', 'dose', 'meia dose', 'un', 'copo', 'garrafa', 'lata', 'chávena', 'fatia'],
-        packs: ['grade', 'cash_register', 'fardo'],
+        base: ['prato', 'dose', 'meia dose', 'un', 'copo', 'garrafa', 'lata', 'chávena', 'fatia'],
+        packs: ['grade', 'caixa', 'fardo'],
     },
 };

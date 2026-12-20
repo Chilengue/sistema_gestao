@@ -85,7 +85,15 @@ export async function requireSpace(eid: number, bytesNewOnes: number) {
 }
 
 /** Criar registos que ocupam espaço (não inclui vender, caixa, pedidos…). */
-const CREATE = ['/api/products', '/api/categories', '/api/customers', '/api/suppliers', '/api/purchases', '/api/files'];
+const CREATE = [
+    '/api/products',
+    '/api/products/import',
+    '/api/categories',
+    '/api/customers',
+    '/api/suppliers',
+    '/api/purchases',
+    '/api/files',
+];
 
 export async function checkDisk(req: Request) {
     if (req.method !== 'POST') return;

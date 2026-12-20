@@ -155,9 +155,9 @@ export const requireRole =
 
 const NAMES: Record<CompanyType, string> = {
     farmacia: 'farmácias',
-    ferragem: 'hardware_stores',
+    ferragem: 'ferragens',
     comercio: 'lojas comerciais',
-    restaurante: 'restaurants',
+    restaurante: 'restaurantes',
 };
 /** Só para alguns tipos de empresa (ex.: lotes e validades só na farmácia). */
 export const requireType =

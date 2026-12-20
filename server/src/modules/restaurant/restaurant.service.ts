@@ -87,7 +87,7 @@ export async function createOrder(companyId: number, d: NewOneOrder, origin: 'ba
             return { ...i, name: p.name, icon: p.icon, price: p.price, total: r2(p.price * i.qty) };
         });
         const total = r2(lines.reduce((t, l) => t + l.total, 0));
-        const number = await nextNumber(c, companyId, 'order');
+        const number = await nextNumber(c, companyId, 'pedido');
         const {
             rows: [p],
         } = await c.query<{ id: number }>(

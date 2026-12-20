@@ -6,6 +6,7 @@ import { idParam, validateBody } from '../../middleware/validate';
 import { z } from 'zod';
 import { money } from '../../shared/utils/validation';
 import { categorySchema, productSchema } from './products.schema';
+import { importProducts, importSchema } from './products-import.service';
 import * as service from './products.service';
 
 export const products = routerCompany();
@@ -25,6 +26,10 @@ products.get('/:id', async (req, res) => {
 });
 products.post('/', requireRole('gerente'), validateBody(productSchema), async (req, res) => {
     res.status(StatusCodes.CREATED).json(await service.create(req.session, req.body));
+});
+// muitos produtos de uma vez (Excel): confirm = false só confere; true guarda tudo ou nada
+products.post('/import', requireRole('gerente'), validateBody(importSchema), async (req, res) => {
+    res.json(await importProducts(req.session, req.body));
 });
 products.put('/:id', requireRole('gerente'), validateBody(productSchema), async (req, res) => {
     res.json(await service.update(req.session, idParam(req.params.id), req.body));

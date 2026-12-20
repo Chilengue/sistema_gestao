@@ -21,7 +21,7 @@ export const qty = (n: number | null | undefined) => (Number(n) || 0).toLocaleSt
 
 /** "1 caixa", "3 caixas", "2,5 kg" */
 export function qtyUnit(n: number, unit: string) {
-    const withoutPlural = ['kg', 'm', 'm²', 'ml', 'un', 'l'];
+    const withoutPlural = ['kg', 'm', 'm²', 'm³', 'g', 'cm', 'ml', 'un', 'l'];
     const plural =
         n === 1 || withoutPlural.includes(unit) || unit.endsWith('s')
             ? unit

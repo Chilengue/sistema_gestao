@@ -68,6 +68,10 @@ export const handleErrors: ErrorRequestHandler = (err, _req, res, _next) => {
         res.status(StatusCodes.FORBIDDEN).json({ erro: 'Acesso negado a dados de outra empresa.' });
         return;
     }
+    if (err?.type === 'entity.too.large') {
+        res.status(StatusCodes.REQUEST_TOO_LONG).json({ erro: 'O pedido é demasiado grande. Divida em partes mais pequenas.' });
+        return;
+    }
     if (err?.type === 'entity.parse.failed') {
         res.status(StatusCodes.BAD_REQUEST).json({ erro: 'JSON inválido no pedido.' });
         return;

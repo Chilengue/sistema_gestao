@@ -2,11 +2,12 @@
 // A interface mostra a tabela, imprime em A4 (ou PDF) e exporta para CSV/Excel.
 // O RLS garante que cada consulta só vê a empresa da sessão.
 import { query } from '../../db/connection';
-import { isManager, type CompanyType } from '../../middleware/auth';
+import { isManager, requireRole, type CompanyType } from '../../middleware/auth';
 import { routerCompany } from '../../middleware/tenant';
-import { notFound, forbidden } from '../../shared/errors';
+import { analysis } from './analysis.service';
+import { badRequest, notFound, forbidden } from '../../shared/errors';
 import { r2 } from '../../shared/utils/validation';
-import { todayNoCountry, homeMonth } from '../../shared/utils/dates';
+import { addUpDays, daysBetween, todayNoCountry, homeMonth } from '../../shared/utils/dates';
 
 type TypeCol = 'text' | 'money' | 'qty' | 'date' | 'datahora' | 'pct' | 'whole';
 interface Column {
@@ -446,6 +447,18 @@ const visible = (rel: Report, req: any) => (!rel.types || rel.types.includes(req
 
 r.get('/', async (req, res) => {
     res.json(REPORTS.filter((x) => visible(x, req)).map(({ sql, ...x }) => x));
+});
+
+const isoDate = (v: unknown, d: string) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) ? v : d);
+
+// a análise (gráficos e recomendações) mostra custos e ganhos: só gerente e administrador
+r.get('/analysis', requireRole('gerente'), async (req, res) => {
+    const today = todayNoCountry();
+    const until = isoDate(req.query.until, today);
+    const from = isoDate(req.query.from, addUpDays(until, -29));
+    if (from > until) throw badRequest('A data inicial tem de ser antes da final.');
+    if (daysBetween(from, until) > 366 * 5) throw badRequest('Escolha um período até 5 anos.');
+    res.json(await analysis(req.session, from, until));
 });
 
 r.get('/:id', async (req, res) => {

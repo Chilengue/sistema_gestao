@@ -23,6 +23,7 @@ const ACTIONS: [RegExp, string][] = [
     [/^POST \/api\/cash-register\/open/, 'Caixa aberto'],
     [/^POST \/api\/cash-register\/close/, 'Caixa fechado'],
     [/^POST \/api\/cash-register\/(withdrawal|deposit)/, 'Movimento de caixa'],
+    [/^POST \/api\/products\/import/, 'Produtos por Excel'],
     [/^(POST|PUT|PATCH) \/api\/products/, 'Produto alterado'],
     [/^(POST|PUT|DELETE) \/api\/categories/, 'Categoria alterada'],
     [/^(POST|PUT|PATCH) \/api\/customers/, 'Cliente alterado'],

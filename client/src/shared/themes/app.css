@@ -988,6 +988,92 @@ table.tabela {
     background: var(--pri);
 }
 
+/* ---------------------------------------------------------------- análise */
+.analise-num {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
+}
+.analise-num b {
+    font-size: 22px;
+    font-weight: 720;
+}
+.mapa-horas {
+    display: grid;
+    gap: 2px;
+    align-items: center;
+}
+.mapa-horas button {
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--sup2);
+    cursor: pointer;
+}
+.mapa-horas button:hover,
+.mapa-horas button:focus-visible {
+    outline: 2px solid var(--texto2);
+    outline-offset: -1px;
+}
+.mapa-horas .hora {
+    font-size: 10px;
+    text-align: center;
+    white-space: nowrap;
+}
+.conselhos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px 22px;
+}
+.conselhos li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+.conselhos li > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+.conselhos li > div > span {
+    font-size: 13px;
+    color: var(--texto2);
+    overflow-wrap: anywhere;
+}
+.conselho-icone {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--pri-suave);
+    color: var(--pri);
+}
+.conselhos .ligacao {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--pri);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+.rolar-x {
+    overflow-x: auto;
+    max-width: 100%;
+}
+.rolar-x .segmentos button {
+    white-space: nowrap;
+}
+
 /* ---------------------------------------------------------------- entrar / criar empresa */
 .entrar {
     min-height: 100%;

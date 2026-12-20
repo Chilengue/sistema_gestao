@@ -1129,4 +1129,24 @@ export const enPages: Record<string, string> = {
     NUIT: 'NUIT',
     'NUIT:': 'NUIT:',
     QR: 'QR',
+    // ---------------------------------------------------------------- produtos por Excel
+    'Tem muitos produtos para registar?': 'Have many products to register?',
+    'Carregar por Excel': 'Upload from Excel',
+    'Produtos por Excel': 'Products from Excel',
+    '1. Descarregue o exemplar': '1. Download the template',
+    'Traz todas as colunas do registo de produto, um exemplo e as instruções.':
+        'It has every column of the product form, an example and the instructions.',
+    'Baixar exemplar': 'Download template',
+    '2. Carregue o ficheiro preenchido': '2. Upload the completed file',
+    'O sistema confere tudo e mostra o resultado. Só guarda quando confirmar.':
+        'The system checks everything and shows the result. It only saves when you confirm.',
+    'Escolher ficheiro Excel': 'Choose Excel file',
+    'A ler o ficheiro…': 'Reading the file…',
+    'Corrija no Excel, guarde e carregue o ficheiro outra vez. Nada foi guardado.':
+        'Fix it in Excel, save and upload the file again. Nothing was saved.',
+    'Todos os produtos do ficheiro já existem. Não há nada para guardar.':
+        'All the products in the file already exist. There is nothing to save.',
+    Linha: 'Row',
+    Coluna: 'Column',
+    Problema: 'Problem',
 };

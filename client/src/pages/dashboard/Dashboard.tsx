@@ -56,7 +56,7 @@ const PERIODS: { k: 'dia' | 'mes' | 'trimestre' | 'ano'; name: string; compare: 
 
 function Variation({ v }: { v: number | null }) {
     if (v === null) return null;
-    const c = v > 0.05 ? 'sobe' : v < -0.05 ? 'desce' : 'equal';
+    const c = v > 0.05 ? 'sobe' : v < -0.05 ? 'desce' : 'igual';
     const I = c === 'sobe' ? ArrowUpRight : c === 'desce' ? ArrowDownRight : Minus;
     return (
         <span className={`variacao ${c}`}>
@@ -183,7 +183,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                     <div className="grade g3" style={{ alignContent: 'start' }}>
                         <Kpi
                             icon={<ClipboardCheck size={19} />}
-                            class_name="highlight"
+                            class_name="destaque"
                             value={`${d.restaurante.orders_today}`}
                             label={t('Pedidos hoje · {valor}', { valor: money(d.restaurante.value_today) })}
                             to="/orders"
@@ -303,7 +303,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                 {manager && (
                     <Kpi
                         icon={<Percent size={19} />}
-                        class_name="highlight"
+                        class_name="destaque"
                         value={`${(g.mes.margin ?? 0).toLocaleString(localeCurrent(), { maximumFractionDigits: 1 })}%`}
                         label={t('Margem de lucro do mês')}
                     />
@@ -374,7 +374,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                         />
                         <Kpi
                             icon={<TrendingUp size={19} />}
-                            class_name="highlight"
+                            class_name="destaque"
                             value={`${d.quotes.conversion_rate.toLocaleString(localeCurrent(), { maximumFractionDigits: 1 })}%`}
                             label={t('Cotações → venda este mês ({a} de {b})', {
                                 a: d.quotes.converted_this_month,
@@ -471,7 +471,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                                     <span className="u">{u.unidade}</span>
                                     <b className="num">{qty(u.quantity)}</b>
                                     <small className="num">
-                                        {money(u.total)} · {u.products} {t(u.products === 1 ? 'product' : 'products')}
+                                        {money(u.total)} · {u.products} {t(u.products === 1 ? 'produto' : 'produtos')}
                                     </small>
                                 </div>
                             ))}
