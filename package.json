@@ -1,0 +1,45 @@
+{
+  "name": "retail-management-web",
+  "productName": "Gestão Comercial",
+  "version": "1.0.0",
+  "description": "Gestão comercial para lojas (versão web): vendas, recibos, cotações, reservas, stock, caixa, clientes e relatórios. Node + Express + MySQL + React.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:client": "vite build",
+    "build:server": "node scripts/build-server.mjs",
+    "build": "npm run type-check && npm run build:client && npm run build:server",
+    "type-check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+    "start": "node dist-server/server.cjs",
+    "db:create": "node dist-server/server.cjs --create-db",
+    "db:migrate": "node dist-server/server.cjs --migrate",
+    "test:e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.1",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "mysql2": "^3.15.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.18.0",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.78.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2"
+  }
+}
