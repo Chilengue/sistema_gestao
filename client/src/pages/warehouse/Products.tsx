@@ -11,7 +11,7 @@ import { date, money, qty } from '@/shared/utils/formatting';
 import { R, validate } from '@/shared/utils/validation';
 import { EntryStock } from './Stock';
 import { ImportProducts } from './ImportProducts';
-import { ChooseIcon, Icon, IconZoomable } from '@/shared/components/Icons';
+import { ChooseIcon, IconZoomable } from '@/shared/components/Icons';
 
 /** Linhas desenhadas de uma vez (a pesquisa procura em todos os produtos). */
 const MAX_LINES = 300;
