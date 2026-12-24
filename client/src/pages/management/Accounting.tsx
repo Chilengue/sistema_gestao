@@ -57,7 +57,7 @@ export default function Accounting() {
     const { data: products } = useData<Product[]>(() => (blocked ? Promise.resolve([]) : api.get('/products')), [blocked]);
     if (blocked) return <LockedFeature name="Contabilidade" />;
 
-    const maps = (list || []).filter((r) => r.group === 'Contabilidade' || EXTRA.includes(r.id));
+    const maps = [...(list || []).filter((r) => r.group === 'Contabilidade'), ...(list || []).filter((r) => EXTRA.includes(r.id))];
     const noCost = (products || []).filter((p) => p.tracks_stock && !(p.cost_price > 0)).length;
     const everything = async () => {
         setBusy(true);

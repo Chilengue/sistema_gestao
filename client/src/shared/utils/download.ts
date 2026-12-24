@@ -114,7 +114,7 @@ const latin = (s: string) =>
 
 export async function buildPdf(r: Rel, company: Pick<Company, 'name' | 'tax_id' | 'phone' | 'address'>) {
     const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
-    const doc = new jsPDF({ orientation: r.columns.length > 6 ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+    const doc = new jsPDF({ orientation: r.columns.length > 6 ? 'landscape' : 'portrait', unit: 'mm', format: 'a4', compress: true });
     const width = doc.internal.pageSize.getWidth();
     const height = doc.internal.pageSize.getHeight();
     doc.setFont('helvetica', 'bold').setFontSize(13).text(latin(company.name), 14, 15);
