@@ -137,6 +137,7 @@ export const PALETTES: { name: string; colors: Colors }[] = [
     { name: 'Azul hospitalar', colors: { primary: '#0369a1', menu: '#0c2a43', accent: '#10b981', background: '#f2f6fa' } },
     { name: 'Cruz vermelha', colors: { primary: '#dc2626', menu: '#1f1315', accent: '#16a34a', background: '#faf6f6' } },
     { name: 'Amarelo obra', colors: { primary: '#ca8a04', menu: '#1a1a1a', accent: '#2563eb', background: '#f7f6f2' } },
+    { name: 'Laranja quente (lanchonete)', colors: { primary: '#ea580c', menu: '#1c1410', accent: '#facc15', background: '#fbf7f2' } },
     { name: 'Vinho (restaurante)', colors: { primary: '#be123c', menu: '#1f0b10', accent: '#f59e0b', background: '#faf6f5' } },
     { name: 'Azul aço', colors: { primary: '#2563eb', menu: '#111827', accent: '#f97316', background: '#f4f6f9' } },
     { name: 'Roxo', colors: { primary: '#7c3aed', menu: '#1e1b4b', accent: '#ec4899', background: '#f7f5fc' } },

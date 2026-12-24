@@ -58,6 +58,14 @@ export const ICONS_BY_TYPE: Record<Type, Groups> = {
         ['Bebidas', ['🥤', '🧃', '🧋', '☕', '🍵', '🥛', '💧', '🍺', '🍻', '🍷', '🥂', '🍸', '🍹', '🥃', '🍾', '🧊']],
         ['Outros', ['🍽️', '⭐', '🔥', '🌶️', '🧂', '🥡', '🛵', '🎉', '👨‍🍳', '💚']],
     ],
+    snackbar: [
+        ['Pratos', ['🍛', '🍲', '🥘', '🍝', '🍜', '🍚', '🍗', '🍖', '🥩', '🍔', '🌭', '🍕', '🌯', '🌮', '🥪', '🍳', '🥗', '🥙', '🫕', '🍱', '🫔', '🥓', '🥞', '🧇', '🍢']],
+        ['Mar', ['🐟', '🐠', '🦐', '🦞', '🦀', '🦑', '🐙', '🦪', '🍤', '🍣']],
+        ['Acompanhamentos', ['🍟', '🥔', '🍠', '🥖', '🍞', '🫓', '🥟', '🌽', '🥦', '🥕', '🫘', '🥥', '🥬', '🍅']],
+        ['Sobremesas', ['🍰', '🎂', '🧁', '🍮', '🍨', '🍦', '🍩', '🍪', '🍫', '🍌', '🍍', '🥭', '🍉', '🍓', '🍡']],
+        ['Bebidas', ['🥤', '🧃', '🧋', '☕', '🍵', '🥛', '💧', '🍺', '🍻', '🍷', '🥂', '🍸', '🍹', '🥃', '🍾', '🧊']],
+        ['Outros', ['🍽️', '⭐', '🔥', '🌶️', '🧂', '🥡', '🛵', '🎉', '👨‍🍳', '💚']],
+    ],
 };
 
 /** Logos for the header of the receipt, the cash sale and the quote (from every trade: a parts shop may be registered as retail). */
@@ -111,7 +119,7 @@ export function suggestedIcon(name: string): string {
 }
 
 /** Default icon when there is none. */
-export const DEFAULT_ICON: Record<Type, string> = { pharmacy: '💊', hardware: '🔧', retail: '🛒', restaurant: '🍽️' };
+export const DEFAULT_ICON: Record<Type, string> = { pharmacy: '💊', hardware: '🔧', retail: '🛒', restaurant: '🍽️', snackbar: '🍔' };
 
 // ---------------------------------------------------------------- display
 // Photos are served from /api/files/<id>.

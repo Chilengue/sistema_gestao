@@ -3,18 +3,18 @@
 //   Hardware: kg/metre with decimals, bag or unit, wholesale price, save as a quote.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Banknote, CalendarCheck, CreditCard, Eye, FileText, HandCoins, Minus, Plus, Printer, Smartphone, Stethoscope, Trash2, UserPlus, X, Landmark, CheckCircle2, Unlock, Undo2, Wallet, ListChecks, Ticket } from 'lucide-react';
+import { Banknote, CalendarCheck, CreditCard, Eye, FileText, HandCoins, Minus, Plus, Printer, Smartphone, Stethoscope, Trash2, UserPlus, X, Landmark, CheckCircle2, Unlock, Undo2, Wallet, ListChecks, Ticket, ChefHat } from 'lucide-react';
 import { api, ApiError } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
 import { Alert, Field, Entry, Modal, SearchBox, Segments } from '@/shared/components/ui';
 import { useNotice, useError } from '@/shared/contexts/ToastContext';
 import { useData } from '@/shared/hooks';
 import { computeVat, available, line, packPrice, hasPack, type Mode, type Product } from '@/shared/utils/prices';
-import { printQuote, printReceipt, printSimulation, BUYER_TYPES } from '@/shared/utils/print';
+import { printQuote, printReceipt, printReceiptAndKitchen, printKitchen, printSimulation, BUYER_TYPES } from '@/shared/utils/print';
 import { money, METHODS, qty, qtyUnit, date, prettyPhone, todayIso } from '@/shared/utils/format';
 import { CustomerForm, type Customer } from '@/pages/management/Customers';
 import { isPhoto, Icon, ZoomableIcon } from '@/shared/components/Icons';
-import { CashPanel, findVoucher, ReturnDialog, TodaySales, type Voucher } from './Counter';
+import { CashPanel, findVoucher, OrdersPanel, ReturnDialog, TodaySales, useOpenOrders, type Voucher } from './Counter';
 import { addPending, changeCached, isOffline, pending, uuid } from '@/shared/services/offline';
 import { drawerMode, openDrawerForSale } from '@/shared/utils/drawer';
 
@@ -60,7 +60,12 @@ export default function PointOfSale() {
     const [buyerType, setBuyerType] = useState<BuyerType>('individual');
     const searchRef = useRef<HTMLDivElement>(null);
     // 4 em 1: return, cash register and today's sales without leaving the sale
-    const [panel, setPanel] = useState<null | 'return' | 'cash' | 'today'>(null);
+    const [panel, setPanel] = useState<null | 'return' | 'cash' | 'today' | 'orders'>(null);
+    // snack bar / takeaway: each sale is an order ("5 em 1": + Pedidos)
+    const snackbar = type === 'snackbar';
+    const [orderType, setOrderType] = useState<'takeaway' | 'eat_in'>('takeaway');
+    const [orderName, setOrderName] = useState('');
+    const openOrders = useOpenOrders(snackbar);
     const [voucher, setVoucher] = useState<Voucher | null>(null);
     const [waiting, setWaiting] = useState(() => pending().filter((p) => p.userId === session.user.id).length);
     useEffect(() => {
@@ -140,6 +145,13 @@ export default function PointOfSale() {
 
     const clear = () => {
         setCart([]); chooseCustomer(null); setDiscount(''); setPrescription({ number: '', doctor: '' }); setQuoteId(null); setWithVat(receipt.show_vat); setVoucher(null);
+        setOrderName(''); setOrderType('takeaway');
+    };
+    /** The receipt (and, in the snack bar, the kitchen slip) after the sale. */
+    const printAfterSale = (v: any) => {
+        const kitchen = snackbar && company.config.kitchen_ticket;
+        if (company.config.receipt.auto_print) (kitchen ? printReceiptAndKitchen : printReceipt)(v, company);
+        else if (kitchen) printKitchen(v, company);
     };
 
     /** Without connection: the sale waits in this computer (provisional number) and is sent when the server answers. */
@@ -153,6 +165,7 @@ export default function PointOfSale() {
             items: lines.map((l) => ({ name: l.product.name, mode: l.mode, sale_qty: l.qty, quantity: l.base, sale_unit: l.unit, unit_price: l.price, total: l.total,
                 icon: l.product.icon || categoryIcon(l.product.category_id) })),
             payments, change_due: Math.max(0, Math.round((paid - total) * 100) / 100), prescription_number: prescription.number,
+            ...(snackbar ? { order_type: body.order_type, order_name: body.order_name } : {}),
         };
         addPending({ id, userId: session.user.id, companyId: company.id, at, body, preview });
         // the stock on this screen goes down straight away
@@ -192,6 +205,7 @@ export default function PointOfSale() {
                             placeholder={type === 'pharmacy' ? 'Nome, princípio activo ou código de barras' : 'Nome, marca, código ou código de barras'} />
                     </div>
                     <div className="balcao-acoes">
+                        {snackbar && <button className="bt" onClick={() => setPanel('orders')} title="Pedidos a preparar e prontos para chamar"><ChefHat size={16} />Pedidos{openOrders.length > 0 && <span className="contador">{openOrders.length}</span>}</button>}
                         <button className="bt" onClick={() => setPanel('return')} title="O cliente devolve produtos: troca ou leva o dinheiro"><Undo2 size={16} />Devolução</button>
                         <button className="bt" onClick={() => setPanel('cash')} title="Abrir, sangria, suprimento, fechar e gaveta"><Wallet size={16} />Caixa</button>
                         <button className="bt" onClick={() => setPanel('today')} title="As minhas vendas de hoje (reimprimir)"><ListChecks size={16} />Hoje{waiting > 0 && <span className="contador">{waiting}</span>}</button>
@@ -311,10 +325,17 @@ export default function PointOfSale() {
                         <span className="mudo">Desconto</span>
                         <Entry className="num" style={{ width: 120, textAlign: 'right' }} inputMode="decimal" placeholder="0,00" value={discount} onChange={(e) => setDiscount(e.target.value)} />
                     </div>
-                    <div className="carrinho-opcoes">
-                        <span className="mudo">Tipo de compra</span>
-                        <Segments value={buyerType} onChange={setBuyerType} options={[['individual', BUYER_TYPES.individual], ['company', BUYER_TYPES.company]]} />
-                    </div>
+                    {snackbar ? <>
+                        <div className="carrinho-opcoes">
+                            <Segments value={orderType} onChange={setOrderType} options={[['takeaway', 'Para levar'], ['eat_in', 'Comer aqui']]} />
+                        </div>
+                        <Entry placeholder="Nome para chamar (opcional)" maxLength={60} value={orderName} onChange={(e) => setOrderName(e.target.value)} />
+                    </> : (
+                        <div className="carrinho-opcoes">
+                            <span className="mudo">Tipo de compra</span>
+                            <Segments value={buyerType} onChange={setBuyerType} options={[['individual', BUYER_TYPES.individual], ['company', BUYER_TYPES.company]]} />
+                        </div>
+                    )}
                     {receipt.vat > 0 && (
                         <div className="carrinho-opcoes">
                             <label className="interruptor" style={{ alignItems: 'center' }}>
@@ -325,13 +346,13 @@ export default function PointOfSale() {
                         </div>
                     )}
                     <div className="grande"><span>Total{vat.vat_added ? ' com IVA' : ''}</span><b className="num">{money(total)}</b></div>
-                    <div className="linha" style={{ gap: 6 }}>
+                    {!snackbar && <div className="linha" style={{ gap: 6 }}>
                         <button className="bt p cresce" disabled={!cart.length} onClick={simulateQuote} title="Imprime o carrinho para o cliente ver os preços, sem gravar nada">
                             <Eye size={15} />Simular {terms.quote.toLowerCase()}</button>
                         {manager && <button className="bt p cresce" disabled={!cart.length} onClick={() => setShowSaveQuote(true)} title={`Guarda a ${terms.quote.toLowerCase()} (preço garantido pela validade) e imprime`}>
                             <FileText size={15} />Guardar {terms.quote.toLowerCase()}</button>}
                         {manager && <button className="bt p" disabled={!cart.length || withoutStock.length > 0} onClick={() => setReserve(true)} title="Reservar (o cliente paga um sinal)"><CalendarCheck size={15} /></button>}
-                    </div>
+                    </div>}
                     <div className="linha carrinho-pagar">
                         <button className="bt pri g cresce" disabled={!cart.length || withoutStock.length > 0 || (needsPrescription && !prescription.number.trim()) || cart.some((l) => !(l.qty > 0))}
                             onClick={() => setPay(true)}>Pagar {money(total)}</button>
@@ -348,6 +369,7 @@ export default function PointOfSale() {
                         prescription_number: prescription.number, prescription_doctor: prescription.doctor,
                         items: cart.map((l) => ({ product_id: l.product.id, mode: l.mode, qty: l.qty })),
                         payments: pays, due_date: dueDate,
+                        ...(snackbar ? { order_type: orderType, order_name: orderName.trim() } : {}),
                     };
                     try {
                         let v: any;
@@ -361,7 +383,7 @@ export default function PointOfSale() {
                         void openDrawerForSale();   // the drawer opens because a sale was made
                         setPay(false);
                         setCompleted(v);
-                        if (company.config.receipt.auto_print) printReceipt(v, company);
+                        printAfterSale(v);
                         clear();
                         reload();
                         window.dispatchEvent(new Event('dados-mudaram'));
@@ -379,6 +401,7 @@ export default function PointOfSale() {
             {panel === 'return' && <ReturnDialog close={() => { setPanel(null); reload(); }} useVoucher={(v) => setVoucher(v)} />}
             {panel === 'cash' && <CashPanel close={() => setPanel(null)} />}
             {panel === 'today' && <TodaySales close={() => setPanel(null)} />}
+            {panel === 'orders' && <OrdersPanel close={() => setPanel(null)} />}
             {quoteSaved && (
                 <Modal title={`${terms.quote} nº ${quoteSaved.number} guardada`} size="estreito" close={() => setQuoteSaved(null)}
                     footer={<><button className="bt" onClick={() => { setQuoteSaved(null); navigate('/quotes'); }}>Ver {terms.quotes.toLowerCase()}</button>
@@ -391,11 +414,14 @@ export default function PointOfSale() {
                 </Modal>
             )}
             {completed && (
-                <Modal title="Venda concluída" size="estreito" close={() => setCompleted(null)}
+                <Modal title={snackbar ? 'Pedido registado' : 'Venda concluída'} size="estreito" close={() => setCompleted(null)}
                     footer={<><button className="bt" onClick={() => printReceipt(completed, company)}><Printer size={16} />Imprimir recibo</button>
+                        {snackbar && <button className="bt" onClick={() => printKitchen(completed, company)}><ChefHat size={16} />Cozinha</button>}
                         <button className="bt pri" autoFocus onClick={() => setCompleted(null)}>Nova venda</button></>}>
                     <div className="pilha" style={{ alignItems: 'center', textAlign: 'center' }}>
                         <CheckCircle2 size={44} color="var(--ok)" />
+                        {snackbar && <div><div className="fraco">Pedido</div><div className="pedido-grande num">{completed.order_number || '—'}</div>
+                            <b>{completed.order_type === 'eat_in' ? 'Comer aqui' : 'Para levar'}</b>{completed.order_name && <> · {completed.order_name}</>}</div>}
                         <div><b>Venda nº {completed.number}</b> · {money(completed.total)}</div>
                         {completed.offline && <div className="alerta aviso" style={{ width: '100%' }}>Sem ligação: a venda ficou guardada neste computador e é enviada quando a ligação voltar.</div>}
                         {completed.change_due > 0 && <div className="troco" style={{ width: '100%' }}>Dê de troco ao cliente<b className="num">{money(completed.change_due)}</b></div>}

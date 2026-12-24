@@ -574,4 +574,21 @@ export const MIGRATIONS: string[][] = [
         `ALTER TABLE cash_movements ADD CONSTRAINT ck_cash_movements_type
             CHECK (type IN ('sale', 'cash_out', 'cash_in', 'collection', 'down_payment', 'cancellation', 'payment', 'refund'))`,
     ],
+
+    // ------------------------------------------------------------------ 3: snack bar / takeaway (orders)
+    [
+        `ALTER TABLE companies DROP CONSTRAINT ck_companies_type`,
+        `ALTER TABLE companies ADD CONSTRAINT ck_companies_type CHECK (type IN ('retail', 'snackbar'))`,
+        // each sale of a snack bar is an order: number of the day (called at the counter), eat in / take away, name, status
+        `ALTER TABLE sales
+            ADD COLUMN order_number  INT NULL,
+            ADD COLUMN order_type    VARCHAR(10) NULL,
+            ADD COLUMN order_name    VARCHAR(60) NOT NULL DEFAULT '',
+            ADD COLUMN order_status  VARCHAR(12) NULL,
+            ADD COLUMN ready_at      DATETIME(3) NULL,
+            ADD COLUMN delivered_at  DATETIME(3) NULL,
+            ADD KEY ix_sales_order_status (company_id, order_status),
+            ADD CONSTRAINT ck_sales_order_type CHECK (order_type IS NULL OR order_type IN ('eat_in', 'takeaway')),
+            ADD CONSTRAINT ck_sales_order_status CHECK (order_status IS NULL OR order_status IN ('preparing', 'ready', 'delivered'))`,
+    ],
 ];

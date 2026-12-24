@@ -17,12 +17,10 @@ import { printHtml } from '@/shared/utils/print';
 import { tab, noticeLogin } from '@/shared/utils/inactivity';
 
 const TYPES: { type: Type; name: string; text: string; color: string; Icon: typeof Pill }[] = [
-    { type: 'pharmacy', name: 'Farmácia', text: 'Medicamentos por caixa ou comprimido, lotes e validades, receitas médicas.', color: '#059669', Icon: Pill },
-    { type: 'hardware', name: 'Ferragem', text: 'Materiais ao kg, metro, saco ou unidade, preço de grosso e orçamentos.', color: '#c2410c', Icon: Hammer },
-    { type: 'retail', name: 'Comércio', text: 'Loja, mercearia ou armazém: à unidade, caixa ou fardo, preço de grosso.', color: '#2563eb', Icon: Store },
-    { type: 'restaurant', name: 'Restaurante', text: 'Cardápio com ícones, menu do dia, pedidos e cozinha, contas do dono, gestor, trabalhadores e clientes.', color: '#be123c', Icon: UtensilsCrossed },
+    { type: 'retail', name: 'Comércio', text: 'Loja, mercearia ou armazém: à unidade, caixa ou fardo, preço de grosso, cotações e reservas.', color: '#2563eb', Icon: Store },
+    { type: 'snackbar', name: 'Lanchonete / takeaway', text: 'Cardápio com fotos, pedido com número para chamar, comer aqui ou levar, talão para a cozinha.', color: '#ea580c', Icon: UtensilsCrossed },
 ];
-const PREFIX: Record<string, string> = { pharmacy: 'FAR', hardware: 'FER', retail: 'COM', restaurant: 'RES' };
+const PREFIX: Record<string, string> = { pharmacy: 'FAR', hardware: 'FER', retail: 'COM', restaurant: 'RES', snackbar: 'COM' };
 
 interface LoginUser { username: string; name: string; photo: string; role: string }
 interface EntryInfo { store: { name: string; logo: string } | null; users: LoginUser[] }
@@ -179,8 +177,8 @@ function SignInForm({ users, hasStore, create }: { users: LoginUser[]; hasStore:
 
 function CreateForm({ back }: { back: () => void }) {
     const { set } = useSession();
-    // the business is always "Retail" — start straight at the store details
-    const [step, setStep] = useState(1);
+    // first the business: shop or snack bar / takeaway
+    const [step, setStep] = useState(0);
     const [error, setError] = useState('');
     const [created, setCreated] = useState<(SessionData & { credentials: { username: string } }) | null>(null);
     const f = useForm({
@@ -190,7 +188,7 @@ function CreateForm({ back }: { back: () => void }) {
 
     const chooseType = (t: Type) => {
         f.change('type', t);
-        applyTheme(PALETTES[t === 'pharmacy' ? 0 : t === 'hardware' ? 1 : t === 'restaurant' ? 5 : 6].colors);   // preview the business colour
+        applyTheme(PALETTES[t === 'snackbar' ? 5 : 7].colors);   // preview the business colour
     };
 
     const rulesStep: Record<string, Rule[]>[] = [
@@ -266,7 +264,7 @@ function CreateForm({ back }: { back: () => void }) {
             {step === 1 && (
                 <>
                     <Field label={`Nome da ${type?.name.toLowerCase()}`} required error={f.errors.name}>
-                        <Entry autoFocus value={f.v.name} onChange={(e) => f.change('name', e.target.value)} placeholder={f.v.type === 'pharmacy' ? 'Ex.: Farmácia Esperança' : f.v.type === 'hardware' ? 'Ex.: Ferragem Progresso' : f.v.type === 'restaurant' ? 'Ex.: Restaurante Sabor da Terra' : 'Ex.: Loja Bom Preço'} />
+                        <Entry autoFocus value={f.v.name} onChange={(e) => f.change('name', e.target.value)} placeholder={f.v.type === 'pharmacy' ? 'Ex.: Farmácia Esperança' : f.v.type === 'hardware' ? 'Ex.: Ferragem Progresso' : f.v.type === 'snackbar' ? 'Ex.: Lanchonete Bom Sabor' : 'Ex.: Loja Bom Preço'} />
                     </Field>
                     <div className="grade g2">
                         <Field label="Telefone" required error={f.errors.phone}>
@@ -310,7 +308,7 @@ function CreateForm({ back }: { back: () => void }) {
                     <ArrowLeft size={16} />{step > 1 ? 'Voltar' : 'Já tenho conta'}
                 </button>
                 <button className="bt pri g" disabled={f.saving}>
-                    {step < 2 ? <>Continuar <ArrowRight size={16} /></> : f.saving ? 'A criar…' : `Criar ${type?.type === 'retail' ? 'store' : type?.name.toLowerCase()}`}
+                    {step < 2 ? <>Continuar <ArrowRight size={16} /></> : f.saving ? 'A criar…' : `Criar ${type?.type === 'snackbar' ? 'lanchonete' : 'loja'}`}
                 </button>
             </div>
         </form>

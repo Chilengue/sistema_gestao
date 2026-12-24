@@ -59,7 +59,11 @@ Tabelas: `companies`, `users`, `sessions`, `products`, `categories`, `suppliers`
   provisório e são enviadas quando a ligação volta (nunca em duplicado). Sem ligação não há crédito, vales, cotações nem reservas.
   Para **abrir** a aplicação sem ligação (e entrar com a palavra-passe já usada nesse computador) o endereço tem de ser
   **https** ou **localhost**; em `http://192.168…` a aba que já está aberta continua a vender.
-- Migração 2 (automática): tabelas `returns` e `return_items`; precisa de MySQL 8.0.19+ ou MariaDB 10.4+.
+- **Lanchonete / takeaway**: escolhe-se ao criar a loja (ou em Configurações → Regras → Tipo de negócio). O balcão passa a
+  **5 em 1**: Vender, **Pedidos**, Devolução, Caixa e Hoje. Cada venda é um pedido com número do dia (recomeça em 1 todos os dias),
+  «para levar / comer aqui» e o nome para chamar; sai o talão da cozinha (sem preços). Em Pedidos: a preparar → pronto (chamar) → entregue.
+  Sem cotações nem reservas. Relatório **Pedidos por dia** (comer aqui / levar, valor, minutos até ficar pronto).
+- Migrações 2 e 3 (automáticas): devoluções (`returns`, `return_items`) e pedidos da lanchonete (colunas `order_*` em `sales`); precisam de MySQL 8.0.19+ ou MariaDB 10.4+.
 
 ## Configurar (no seu computador)
 

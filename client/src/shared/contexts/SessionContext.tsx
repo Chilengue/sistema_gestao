@@ -8,7 +8,7 @@ import { setCurrency } from '@/shared/utils/format';
 import { tab, noticeLogin, inactivityText, watchInactivity } from '@/shared/utils/inactivity';
 import { pending, refreshLogin, sendPending, setOffline, setUser } from '@/shared/services/offline';
 
-export type Type = 'pharmacy' | 'hardware' | 'retail' | 'restaurant';
+export type Type = 'pharmacy' | 'hardware' | 'retail' | 'restaurant' | 'snackbar';
 export type Role = 'admin' | 'manager' | 'operator';
 
 export interface Company {
@@ -30,7 +30,9 @@ export interface ReceiptConfig {
 }
 export interface CompanyConfig {
     quote_validity_days: number; reservation_validity_days: number; credit_term_days: number; operator_max_discount: number;
-    expiry_alert_days: number; require_cash_register: boolean; online_orders: boolean; deliveries: boolean; receipt: ReceiptConfig;
+    expiry_alert_days: number; require_cash_register: boolean; online_orders: boolean; deliveries: boolean;
+    /** snack bar: kitchen slip (order number and items, no prices) with each order */
+    kitchen_ticket: boolean; receipt: ReceiptConfig;
 }
 export type LicenseStatus = 'teste' | 'active' | 'a_terminar' | 'em_atraso' | 'bloqueada';
 export interface License { status: LicenseStatus; plan: string; license_until: string | null; days: number | null; grace_days: number; blocked_at: string | null }
@@ -52,6 +54,7 @@ export const TERMS = {
     hardware: { business: 'Ferragem', product: 'Produto', products: 'Produtos', customer: 'Cliente', sell: 'Vender', quote: 'Cotação', quotes: 'Cotações' },
     retail: { business: 'Comércio', product: 'Artigo', products: 'Produtos', customer: 'Cliente', sell: 'Vender', quote: 'Cotação', quotes: 'Cotações' },
     restaurant: { business: 'Restaurante', product: 'Prato / bebida', products: 'Cardápio', customer: 'Cliente', sell: 'Venda rápida', quote: 'Cotação', quotes: 'Cotações' },
+    snackbar: { business: 'Lanchonete', product: 'Item do cardápio', products: 'Cardápio', customer: 'Cliente', sell: 'Pedido', quote: 'Cotação', quotes: 'Cotações' },
 };
 
 interface Ctx {

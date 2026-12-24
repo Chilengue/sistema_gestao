@@ -6,12 +6,13 @@ import { requireRole, idParam, Routes, validateBody, type Session } from '../htt
 import { date, money, email, optionalId, requiredName, taxId, phone, text } from '../shared/validation';
 import { validateIcon } from '../shared/common';
 import { entryWith } from './stock';
+import { importProducts, importSchema } from './productsImport';
 
 /** Icon: an emoji (up to 16 characters) or a photo ("img:123"). */
 const icon = text(16).refine((v) => !v.startsWith('img:') || /^img:\d{1,10}$/.test(v), 'Ícone inválido.');
 const number = z.coerce.number({ error: 'Número inválido.' }).min(0, 'Não pode ser negativo.').max(1e9);
 
-const productSchema = z.object({
+export const productSchema = z.object({
     name: requiredName('O nome do produto', 2, 150),
     code: text(40),
     barcode: z.preprocess((v) => (typeof v === 'string' ? v.replace(/\s/g, '') : v ?? ''),
@@ -54,7 +55,7 @@ const productSchema = z.object({
     if (!p.allows_fraction && p.initial_stock % 1 !== 0)
         ctx.addIssue({ code: 'custom', path: ['initial_stock'], message: 'Este produto não aceita quantidades com casas decimais.' });
 });
-type ProductData = z.infer<typeof productSchema>;
+export type ProductData = z.infer<typeof productSchema>;
 
 const categorySchema = z.object({
     name: requiredName('O nome da categoria', 2, 60),
@@ -78,7 +79,7 @@ export async function getProduct(companyId: number, id: number) {
 }
 
 /** Pharmacy fields do not exist in the store. */
-const adjust = (d: ProductData): ProductData => ({ ...d, requires_prescription: false, tracks_batches: false, active_ingredient: '', dosage: '', dosage_form: '' });
+export const adjust = (d: ProductData): ProductData => ({ ...d, requires_prescription: false, tracks_batches: false, active_ingredient: '', dosage: '', dosage_form: '' });
 
 const COLUMNS = ['name', 'code', 'barcode', 'category_id', 'supplier_id', 'unit', 'allows_fraction', 'pack',
     'units_per_pack', 'pack_price', 'sale_price', 'cost_price', 'wholesale_price', 'wholesale_min_qty', 'min_stock',
@@ -90,6 +91,14 @@ async function validateReferences(companyId: number, d: ProductData) {
     await validateIcon(d.icon);
     if (d.category_id && !await q1('SELECT 1 FROM categories WHERE id = ? AND company_id = ?', d.category_id, companyId)) throw notFound('Categoria não encontrada.');
     if (d.supplier_id && !await q1('SELECT 1 FROM suppliers WHERE id = ? AND company_id = ?', d.supplier_id, companyId)) throw notFound('Fornecedor não encontrado.');
+}
+
+/** Inserts the product and, if there is any, its initial stock. */
+export async function createProduct(s: Session, d: ProductData): Promise<number> {
+    const id = await insert('products', { ...choose(d), company_id: s.companyId });
+    if (d.tracks_stock && d.initial_stock > 0)
+        await entryWith(s.companyId, s.userId, { product_id: id, quantity: d.initial_stock, mode: 'unit', unit_cost: d.cost_price, document: 'Stock inicial' });
+    return id;
 }
 
 // ---------------------------------------------------------------- products
@@ -105,7 +114,7 @@ products.get('/', async (req) => {
           AND (? = '%%' OR LOWER(p.name) LIKE ? OR LOWER(p.code) LIKE ? OR p.barcode = ? OR LOWER(p.brand) LIKE ?)
           AND (? IS NULL OR p.category_id = ?)
           AND (NOT ? OR (p.tracks_stock = 1 AND p.stock <= p.min_stock))
-        ORDER BY LOWER(p.name) LIMIT 500`,
+        ORDER BY LOWER(p.name) LIMIT 5000`,
         req.session.companyId, req.query.inactive === '1', term, term, term, text, term, category, category, req.query.low === '1');
 });
 
@@ -115,14 +124,14 @@ products.post('/', manager, validateBody(productSchema), async (req) => {
     const s: Session = req.session;
     const d = adjust(req.body);
     await validateReferences(s.companyId, d);
-    const id = await transaction(async () => {
-        const id = await insert('products', { ...choose(d), company_id: s.companyId });
-        if (d.tracks_stock && d.initial_stock > 0) {
-            await entryWith(s.companyId, s.userId, { product_id: id, quantity: d.initial_stock, mode: 'unit', unit_cost: d.cost_price, document: 'Stock inicial' });
-        }
-        return id;
-    });
+    const id = await transaction(() => createProduct(s, d));
     return await getProduct(s.companyId, id);
+});
+
+/** Many products at once (Excel): confirm = false only checks; true saves everything or nothing. */
+products.post('/import', manager, async (req) => {
+    const d = importSchema.parse(req.body ?? {});
+    return await importProducts(req.session, d);
 });
 
 products.put('/:id', manager, validateBody(productSchema), async (req) => {

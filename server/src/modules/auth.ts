@@ -8,7 +8,7 @@ import { conflict, AppError } from '../http/errors';
 import { INACTIVITY_MIN, startSession, readSession, Routes, endSession, validateBody, type Session } from '../http/router';
 import { email, requiredName, personName, taxId, password, requiredPhone, text } from '../shared/validation';
 import { audit, newCode, FORMAT_CODE, clearFailures, normalizeCode, registerFailure, checkLock } from '../shared/common';
-import { DEFAULT_CATEGORIES, DEFAULT_CONFIG, DEFAULT_COLORS, CATEGORY_ICONS, UNITS, completeConfig } from '../shared/defaults';
+import { DEFAULT_CATEGORIES, DEFAULT_CONFIG, DEFAULT_COLORS, CATEGORY_ICONS, UNITS, completeConfig, SUPPORTED_TYPES, supportedType, type SupportedType } from '../shared/defaults';
 
 export const BCRYPT_COST = 11;
 let dummyHash: Promise<string> | null = null;
@@ -22,13 +22,14 @@ export async function sessionData(s: Session) {
     const user = await q1('SELECT id, username, name, email, role, photo FROM users WHERE id = ? AND active = 1', s.userId);
     if (!user) throw new AppError(401, 'Sessão inválida. Entre novamente.');
     const company = await q1<any>('SELECT id, name, type, tax_id, phone, email, address, currency, colors, config FROM companies WHERE id = ?', s.companyId);
-    company.colors = { ...DEFAULT_COLORS.retail, ...company.colors };
+    company.type = supportedType(company.type);
+    company.colors = { ...DEFAULT_COLORS[company.type as SupportedType], ...company.colors };
     company.config = completeConfig(company.config);
     company.plan = 'web';
     company.license_until = null;
     company.slug = '';
     return {
-        user, company, units: UNITS.retail,
+        user, company, units: UNITS[company.type as SupportedType],
         license: { status: 'active', plan: 'web', license_until: null, days: null, grace_days: 0, blocked_at: null },
         support: { phone: '', whatsapp: '', email: '', hours: '', mpesa: '', emola: '', bank_account: '', account_holder: '' },
         prices: { basic: 0, professional: 0, enterprise: 0 },
@@ -39,7 +40,7 @@ export async function sessionData(s: Session) {
 const registerSchema = z.object({
     company: z.object({
         name: requiredName('O nome da empresa', 2, 120),
-        type: z.any().optional(),            // é sempre "comércio"
+        type: z.enum(SUPPORTED_TYPES, { error: 'Escolha o tipo de negócio.' }).default('retail'),   // shop or snack bar / takeaway
         tax_id: taxId,
         phone: requiredPhone,
         email,
@@ -69,7 +70,7 @@ r.get('/options', async () => ({
     public_signup: (await findCompanyId()) === null,
     trial_days: 0,
     support: { phone: '', whatsapp: '', email: '', hours: '', mpesa: '', emola: '', bank_account: '', account_holder: '' },
-    fixed_type: 'retail',
+    types: SUPPORTED_TYPES,
     desktop: true,
 }));
 
@@ -78,10 +79,10 @@ r.get('/options', async () => ({
  * with LOGIN_SHOW_USERS=true — on the Internet it would be visible to anyone. Never sends passwords.
  */
 r.get('/welcome', async () => {
-    const e = await q1<{ name: string; config: any; colors: any }>('SELECT name, config, colors FROM companies ORDER BY id LIMIT 1');
+    const e = await q1<{ name: string; type: string; config: any; colors: any }>('SELECT name, type, config, colors FROM companies ORDER BY id LIMIT 1');
     if (!e) return { store: null, users: [] };
     return {
-        store: { name: e.name, logo: completeConfig(e.config).receipt.icon || '', colors: { ...DEFAULT_COLORS.retail, ...e.colors } },
+        store: { name: e.name, type: supportedType(e.type), logo: completeConfig(e.config).receipt.icon || '', colors: { ...DEFAULT_COLORS[supportedType(e.type)], ...e.colors } },
         users: config.loginUsersList
             ? await q(`SELECT username, name, photo, role FROM users WHERE active = 1
                        ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, name LIMIT 30`)
@@ -96,17 +97,17 @@ r.post('/register', validateBody(registerSchema), async (req) => {
     const passwordHash = await bcrypt.hash(d.admin.password, BCRYPT_COST);
     const { companyId, userId, code } = await transaction(async () => {
         const companyId = await insert('companies', {
-            name: d.company.name, type: 'retail', tax_id: d.company.tax_id, phone: d.company.phone, email: d.company.email,
-            address: d.company.address, currency: 'MZN', colors: DEFAULT_COLORS.retail, config: DEFAULT_CONFIG,
+            name: d.company.name, type: d.company.type, tax_id: d.company.tax_id, phone: d.company.phone, email: d.company.email,
+            address: d.company.address, currency: 'MZN', colors: DEFAULT_COLORS[d.company.type], config: DEFAULT_CONFIG,
         });
         const code = await newCode();
         const userId = await insert('users', {
             company_id: companyId, username: code, name: d.admin.name, email: d.admin.email, password_hash: passwordHash, role: 'admin',
         });
         let i = 0;
-        for (const [name, color] of DEFAULT_CATEGORIES.retail)
+        for (const [name, color] of DEFAULT_CATEGORIES[d.company.type])
             await insert('categories', { company_id: companyId, name, color, icon: CATEGORY_ICONS[name] || '', sort_order: i++ });
-        await audit(companyId, userId, 'company.created', `comercio: ${d.company.name}`);
+        await audit(companyId, userId, 'company.created', `${d.company.type === 'snackbar' ? 'lanchonete' : 'comercio'}: ${d.company.name}`);
         return { companyId, userId, code };
     });
     const session: Session = { userId, companyId, role: 'admin', type: 'retail', name: d.admin.name, version: 1 };

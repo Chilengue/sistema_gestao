@@ -1,6 +1,6 @@
 // routes/menus.ts — the store side menu (Point of sale / Inventory / Management), depending on the role.
 import {
-    BarChart3, Boxes, ClipboardList, FileText, Landmark, LayoutDashboard, Package, Receipt,
+    BarChart3, Boxes, Calculator, ClipboardList, FileText, Landmark, LayoutDashboard, Package, Receipt,
     Settings, ShoppingCart, Truck, Users, Wallet, CalendarCheck, type LucideIcon,
 } from 'lucide-react';
 import type { Role, Type } from '@/shared/contexts/SessionContext';
@@ -25,10 +25,15 @@ const ITEMS: ItemMenu[] = [
     { route: '/suppliers', name: 'Fornecedores', icon: Truck, group: 'Armazém', roles: MANAGEMENT },
     { route: '/customers', name: 'Clientes', icon: Users, group: 'Gestão', roles: MANAGEMENT },
     { route: '/finance', name: 'Financeiro', icon: Landmark, group: 'Gestão', roles: MANAGEMENT },
+    { route: '/accounting', name: 'Contabilidade', icon: Calculator, group: 'Gestão', roles: MANAGEMENT },
     { route: '/reports', name: 'Relatórios', icon: BarChart3, group: 'Gestão', roles: MANAGEMENT },
     { route: '/settings', name: 'Configurações', icon: Settings, group: 'Gestão', roles: ['admin'] },
 ];
 
-export function menuFor(_type: Type, role: Role): ItemMenu[] {
-    return ITEMS.filter((i) => i.roles.includes(role));
+/** The snack bar does not make quotes or reservations: the order is paid and prepared at once. */
+const NOT_IN_SNACKBAR = ['/quotes', '/reservations'];
+
+export function menuFor(type: Type, role: Role): ItemMenu[] {
+    return ITEMS.filter((i) => i.roles.includes(role) && !(type === 'snackbar' && NOT_IN_SNACKBAR.includes(i.route)))
+        .map((i) => (type === 'snackbar' && i.route === '/products' ? { ...i, name: 'Cardápio' } : type === 'snackbar' && i.route === '/sell' ? { ...i, name: 'Pedidos / vender' } : i));
 }

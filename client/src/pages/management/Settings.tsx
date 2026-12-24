@@ -187,12 +187,23 @@ function RulesTab() {
         operator_max_discount: String(c.operator_max_discount), quote_validity_days: String(c.quote_validity_days),
         reservation_validity_days: String(c.reservation_validity_days), credit_term_days: String(c.credit_term_days),
         expiry_alert_days: String(c.expiry_alert_days), require_cash_register: c.require_cash_register,
-        online_orders: c.online_orders ?? true, deliveries: c.deliveries ?? true,
+        online_orders: c.online_orders ?? true, deliveries: c.deliveries ?? true, kitchen_ticket: c.kitchen_ticket ?? true,
     });
+    const changeType = async (t: 'retail' | 'snackbar') => {
+        if (t === type) return;
+        if (!window.confirm(t === 'snackbar'
+            ? 'Passar a lanchonete / takeaway? Cada venda passa a ser um pedido com número, as cotações e reservas saem do menu. Os produtos e as vendas ficam.'
+            : 'Passar a comércio? Os pedidos deixam de ter número e voltam as cotações e reservas. Os produtos e as vendas ficam.')) return;
+        try { set(await api.put<SessionData>('/company/type', { type: t })); notify('Tipo de negócio mudado.'); } catch (x: any) { setError(x.message); }
+    };
     const save = () => f.submeter(async () => { set(await api.put<SessionData>('/company/config', f.v)); notify('Regras guardadas.'); }, (x: any) => setError(x.message));
     return (
         <form className="cartao pilha" style={{ maxWidth: 680 }} onSubmit={(e) => { e.preventDefault(); save(); }} noValidate>
             {error && <Alert>{error}</Alert>}
+            <Field label="Tipo de negócio" help="Lanchonete / takeaway: pedido com número para chamar, comer aqui ou levar, talão para a cozinha e o ecrã Pedidos.">
+                <Segments value={type === 'snackbar' ? 'snackbar' : 'retail'} onChange={changeType} options={[['retail', 'Comércio'], ['snackbar', 'Lanchonete / takeaway']]} />
+            </Field>
+            {type === 'snackbar' && <Switch checked={f.v.kitchen_ticket} onChange={(x) => f.change('kitchen_ticket', x)} label="Imprimir o talão da cozinha em cada pedido" help="Número do pedido e o que preparar, sem preços" />}
             <Switch checked={f.v.require_cash_register} onChange={(x) => f.change('require_cash_register', x)} label="Só vender com o caixa aberto" help="Cada operador abre o seu caixa com o fundo e fecha no fim do dia com a contagem" />
             <div className="grade g2">
                 <Field label="Desconto máximo do operador (%)" error={f.errors.operator_max_discount} help="Acima disto só gerente ou administrador">
@@ -201,12 +212,14 @@ function RulesTab() {
                 <Field label="Prazo do crédito (dias)" error={f.errors.credit_term_days} help="Data de pagamento proposta nas vendas a crédito">
                     <Entry inputMode="numeric" value={f.v.credit_term_days} onChange={(e) => f.change('credit_term_days', e.target.value)} />
                 </Field>
+{type !== 'snackbar' && <>
                 <Field label={type === 'pharmacy' ? 'Validade das proformas (dias)' : 'Validade dos orçamentos (dias)'} error={f.errors.quote_validity_days} help="O preço fica garantido durante este tempo">
                     <Entry inputMode="numeric" value={f.v.quote_validity_days} onChange={(e) => f.change('quote_validity_days', e.target.value)} />
                 </Field>
                 <Field label="Prazo das reservas (dias)" error={f.errors.reservation_validity_days} help="Depois disto a reserva expira e volta ao stock">
                     <Entry inputMode="numeric" value={f.v.reservation_validity_days} onChange={(e) => f.change('reservation_validity_days', e.target.value)} />
                 </Field>
+                </>}
                 {type === 'pharmacy' && (
                     <Field label="Avisar validade com antecedência de (dias)" error={f.errors.expiry_alert_days}>
                         <Entry inputMode="numeric" value={f.v.expiry_alert_days} onChange={(e) => f.change('expiry_alert_days', e.target.value)} />

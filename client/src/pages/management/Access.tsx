@@ -22,7 +22,7 @@ interface Access {
 
 const ACTIONS: Record<string, string> = {
     login: 'Entrou', 'company.created': 'Empresa criada', 'user.created': 'Utilizador criado', 'user.updated': 'Utilizador alterado',
-    'sale.cancelled': 'Venda cancelada', 'return.exchange': 'Devolução (troca)', 'return.refund': 'Devolução (dinheiro)', 'cash_register.closed': 'Caixa fechado', 'session.ended': 'Sessão terminada pelo administrador',
+    'sale.cancelled': 'Venda cancelada', 'return.exchange': 'Devolução (troca)', 'company.type': 'Tipo de negócio mudado', 'return.refund': 'Devolução (dinheiro)', 'cash_register.closed': 'Caixa fechado', 'session.ended': 'Sessão terminada pelo administrador',
 };
 
 /** "há 3 min", "há 2 h", "ontem 14:05" */

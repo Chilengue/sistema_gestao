@@ -1,6 +1,6 @@
 // pages/inventory/Products.tsx — medicines (pharmacy) or materials (hardware). The form only shows the fields of the business.
 import { useState } from 'react';
-import { Ban, Check, Edit3, PackagePlus, Plus, Power, X } from 'lucide-react';
+import { Ban, Check, Edit3, FileSpreadsheet, PackagePlus, Plus, Power, X } from 'lucide-react';
 import { api, qs } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
 import { Alert, Header, Field, Loading, Entry, Choice, Switch, Modal, SearchBox, Empty } from '@/shared/components/ui';
@@ -10,7 +10,13 @@ import { packPrice, hasPack, type Product } from '@/shared/utils/prices';
 import { date, money, qty } from '@/shared/utils/format';
 import { R, validate } from '@/shared/utils/validation';
 import { StockEntry } from './Stock';
+import { ImportProducts } from './ImportProducts';
+import Download from '@/shared/components/Download';
+import { productsReport } from '@/shared/utils/products-report';
 import { ChooseIcon, Icon, ZoomableIcon } from '@/shared/components/Icons';
+
+/** Lines drawn at once (the search looks in every product). */
+const MAX_LINES = 300;
 
 export default function Products() {
     const { type, terms } = useSession();
@@ -22,7 +28,8 @@ export default function Products() {
     const [entry, setEntry] = useState<Product | null>(null);
     const showError = useError();
     const notify = useNotice();
-    const { data: categories } = useData<any[]>(() => api.get('/categories'), []);
+    const [excel, setExcel] = useState(false);
+    const { data: categories, reload: reloadCategories } = useData<any[]>(() => api.get('/categories'), []);
     const { data, loading, reload } = useData<Product[]>(
         () => api.get('/products' + qs({ q, category: cat, low: low ? 1 : '', inactive: inactive ? 1 : '' })), [q, cat, low, inactive]);
 
@@ -41,6 +48,9 @@ export default function Products() {
         <>
             <Header title={terms.products}
                 sub={rest ? 'Pratos e bebidas com ícone, descrição e preço. Clique no preço para o mudar; marque "esgotado" quando acabar.' : type === 'pharmacy' ? 'Venda por caixa ou por comprimido, lotes com validade e medicamentos sujeitos a receita.' : type === 'hardware' ? 'Venda ao kg, metro, saco ou unidade, com preço de grosso.' : 'Venda à unidade, caixa ou fardo, com preço de grosso.'}>
+                {/* downloads what the list shows: everything, or only what the search and filters leave */}
+                <Download disabled={!data?.length} load={() => productsReport(data || [], type, terms.products)} />
+                <button className="bt" onClick={() => setExcel(true)}><FileSpreadsheet size={16} />Carregar por Excel</button>
                 <button className="bt pri" onClick={() => setEdit('novo')}><Plus size={16} />{rest ? 'Novo prato / bebida' : `Novo ${terms.product.toLowerCase()}`}</button>
             </Header>
             <div className="linha quebra" style={{ marginBottom: 12 }}>
@@ -62,7 +72,7 @@ export default function Products() {
                                 <th className="direita">Custo médio</th><th />
                             </tr></thead>
                             <tbody>
-                                {data.map((p) => {
+                                {data.slice(0, MAX_LINES).map((p) => {
                                     const lowStock = p.tracks_stock && p.stock <= p.min_stock;
                                     return (
                                         <tr key={p.id} className={p.active ? '' : 'inativo'}>
@@ -108,9 +118,12 @@ export default function Products() {
                                 })}
                             </tbody>
                         </table>
+                        {data.length > MAX_LINES && <div className="fraco" style={{ padding: 12, textAlign: 'center' }}>
+                            {`A mostrar ${MAX_LINES} de ${data.length}. Procure pelo nome ou código para ver os outros.`}</div>}
                     </div>
                 )}
             </div>
+            {excel && <ImportProducts categories={categories || []} close={() => setExcel(false)} saved={() => { setExcel(false); reload(); reloadCategories(); }} />}
             {edit && <ProductForm product={edit === 'novo' ? null : edit} categories={categories || []} close={() => setEdit(null)} saved={() => { setEdit(null); reload(); }} />}
             {entry && <StockEntry product={entry} close={() => setEntry(null)} done={() => { setEntry(null); reload(); }} />}
         </>

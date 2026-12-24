@@ -246,7 +246,10 @@ table.tabela { width: 100%; border-collapse: collapse; }
 .cats button { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--borda2); background: var(--sup); cursor: pointer; white-space: nowrap; font-size: 13px; font-weight: 550; }
 .cats button.on { background: var(--texto); color: #fff; border-color: var(--texto); }
 /* cartões compactos; --ic = altura da imagem no topo do cartão (cresce um pouco com o ecrã) */
-.grelha-produtos { --ic: clamp(64px, 5.6vw, 92px); display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(128px, 9.5vw, 160px), 1fr)); gap: 8px; overflow-y: auto; padding: 2px; align-content: start; min-height: 0; }
+.grelha-produtos { --ic: clamp(64px, 5.6vw, 92px); display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(128px, 9.5vw, 160px), 1fr)); gap: 8px; overflow-y: auto; padding: 2px; align-content: start; min-height: 0;
+    /* cada linha tem a altura do seu conteúdo: sem isto, com muitos produtos e altura limitada (telemóvel, tablet),
+       as linhas encolhiam até desaparecer porque os cartões têm overflow: hidden */
+    grid-auto-rows: max-content; }
 .cp { background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio); padding: 0; overflow: hidden; cursor: pointer; text-align: left; display: flex; flex-direction: column; transition: border-color .1s, transform .1s; }
 .cp-corpo { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px 8px; flex: 1; min-width: 0; }
 /* a imagem enche a parte de cima do cartão, de ponta a ponta */
@@ -659,3 +662,106 @@ body.sem-deslizar { overflow: hidden; }
 .devolucao-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto 110px 100px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--borda); }
 .devolucao-linha:last-child { border-bottom: 0; }
 @media (max-width: 640px) { .devolucao-linha { grid-template-columns: minmax(0, 1fr) 90px; } }
+
+/* lanchonete: pedidos (a preparar / prontos) */
+.pedidos-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pedidos-colunas h3 { margin: 0 0 8px; }
+@media (max-width: 720px) { .pedidos-colunas { grid-template-columns: 1fr; } }
+.pedido { border: 1px solid var(--borda); border-left: 5px solid var(--aviso, #f59e0b); border-radius: var(--raio-g, 10px); padding: 10px 12px; margin-bottom: 10px; background: var(--sup); display: flex; flex-direction: column; gap: 6px; }
+.pedido.ready { border-left-color: var(--ok, #16a34a); }
+.pedido-num { font-size: 26px; line-height: 1; }
+.pedido-nome { font-weight: 700; }
+.pedido-itens { font-size: 14px; }
+.pedido-grande { font-size: 56px; font-weight: 800; line-height: 1; }
+
+/* ---------------------------------------------------------------- baixar (Excel | PDF | CSV) */
+.baixar {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--borda2);
+    border-radius: var(--raio-p);
+    background: var(--sup);
+    overflow: hidden;
+    font-size: 13px;
+}
+.baixar > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    color: var(--texto2);
+    white-space: nowrap;
+}
+.baixar button {
+    border: 0;
+    border-left: 1px solid var(--borda);
+    background: none;
+    padding: 7px 11px;
+    min-width: 46px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.baixar button:hover:not(:disabled) {
+    background: var(--pri-suave);
+    color: var(--pri);
+}
+.baixar button:focus-visible {
+    outline: 2px solid var(--pri);
+    outline-offset: -2px;
+}
+.baixar button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ---------------------------------------------------------------- relatórios e contabilidade */
+.rel-grade {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+.contab-grade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+.contas > div {
+    display: flex;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--borda);
+}
+.contas > div > span:first-child {
+    flex: 1;
+    min-width: 0;
+}
+.contas .fraco {
+    width: 56px;
+    text-align: right;
+}
+.contas .forte {
+    font-weight: 700;
+}
+.contab-mapa {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--borda);
+}
+.contab-mapa:last-child {
+    border-bottom: 0;
+}
+.contab-mapa > div:first-child {
+    flex: 1 1 280px;
+}
+@media (max-width: 900px) {
+    .rel-grade,
+    .contab-grade {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

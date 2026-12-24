@@ -1,13 +1,14 @@
 // pages/management/Reports.tsx — reports with period, chart, table, A4 / PDF printing and CSV (Excel) export.
 import { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { api, qs } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
 import LockedFeature from '@/shared/components/LockedFeature';
+import Download from '@/shared/components/Download';
 import { HorizontalBarChart } from '@/shared/components/Charts';
 import { Header, Loading, Entry, Empty, Choice, SearchBox } from '@/shared/components/ui';
 import { useData } from '@/shared/hooks';
-import { exportCsv, formatCell, printReport, type Rel } from '@/shared/utils/print';
+import { formatCell, printReport, type Rel } from '@/shared/utils/print';
 import { todayIso } from '@/shared/utils/format';
 
 export default function Reports() {
@@ -39,8 +40,8 @@ export default function Reports() {
 
     return (
         <>
-            <Header title="Relatórios" sub="Escolha o relatório e o período. Pode imprimir em A4 (ou guardar em PDF) e exportar para Excel." />
-            <div className="grade" style={{ gridTemplateColumns: '240px minmax(0, 1fr)', alignItems: 'start' }}>
+            <Header title="Relatórios" sub="Escolha o relatório e o período. Pode imprimir em A4 ou baixar em Excel, PDF e CSV." />
+            <div className="rel-grade">
                 <div className="cartao" style={{ padding: 10 }}>
                     {groups.map((g) => (
                         <div key={g} style={{ marginBottom: 8 }}>
@@ -60,8 +61,8 @@ export default function Reports() {
                                     <Entry type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 155 }} />
                                     <Entry type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 155 }} />
                                 </>}
-                                <button className="bt" disabled={!shown?.lines?.length} onClick={() => shown && exportCsv(shown)}><Download size={16} />Excel (CSV)</button>
-                                <button className="bt pri" disabled={!shown} onClick={() => shown && printReport(shown, company)}><Printer size={16} />Imprimir / PDF</button>
+                                <Download disabled={!shown?.lines?.length} load={() => shown!} />
+                                <button className="bt pri" disabled={!shown} onClick={() => shown && printReport(shown, company)}><Printer size={16} />Imprimir</button>
                             </div>
                         </div>
                         <div className="linha quebra" style={{ marginTop: 12, gap: 8 }}>
@@ -94,7 +95,7 @@ export default function Reports() {
                             <div className="tabela-wrap"><table className="tabela">
                                 <thead><tr>{shown.columns.map((c) => <th key={c.k} className={right(c.type) ? 'direita' : ''}>{c.label}</th>)}</tr></thead>
                                 <tbody>{shown.lines.map((l: any, i: number) => (
-                                    <tr key={i}>{shown.columns.map((c) => <td key={c.k} className={`${right(c.type) ? 'direita num' : ''}`}>{formatCell(l[c.k], c.type)}</td>)}</tr>
+                                    <tr key={i} style={l.bold ? { fontWeight: 700 } : undefined}>{shown.columns.map((c) => <td key={c.k} className={`${right(c.type) ? 'direita num' : ''}`}>{formatCell(l[c.k], c.type)}</td>)}</tr>
                                 ))}</tbody>
                                 {Object.keys(shown.totals).length > 0 && <tfoot><tr>{shown.columns.map((c, i) => (
                                     <td key={c.k} className={right(c.type) ? 'direita num' : ''} style={{ fontWeight: 700, background: 'var(--sup2)' }}>{i === 0 ? 'Total' : c.k in shown.totals ? formatCell(shown.totals[c.k], c.type) : ''}</td>

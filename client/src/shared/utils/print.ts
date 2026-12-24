@@ -138,6 +138,7 @@ function slipBody(v: any, e: Company, via: string) {
     const iv = vatDoc(v, e);
     return `<div class="pagina">${timbre(e, 120, true)}${slipHeader(e)}<hr>
         <div class="c"><b>${esc(saleTitle(e))}</b>${via ? ` · ${via}` : ''}</div>
+        ${orderBlock(v)}
         <div class="l"><span>Nº ${v.number}</span><span>${dateTime(v.created_at)}</span></div>
         <div>Atendido por: ${esc(v.seller)}</div>
         ${v.customer ? `<div>Cliente: ${esc(v.customer)}${v.customer_tax_id ? ' · NUIT ' + esc(v.customer_tax_id) : ''}</div>` : ''}
@@ -491,6 +492,35 @@ export function htmlCashRegisterClosing(cx: any, e: Company, format: 'talao' | '
 }
 
 export const printCashRegisterClosing = (cx: any, e: Company, format: 'talao' | 'a4' = 'talao') => printHtml(htmlCashRegisterClosing(cx, e, format));
+
+// ---------------------------------------------------------------- snack bar: order number and kitchen slip
+export const ORDER_TYPES: Record<string, string> = { eat_in: 'Comer aqui', takeaway: 'Para levar' };
+/** On the receipt: the order number (called at the counter), big, with the name and eat in / take away. */
+function orderBlock(v: any) {
+    if (!v.order_number && !v.order_type) return '';
+    return `<div class="c" style="margin:4px 0"><div style="font-size:2.4em;font-weight:bold;line-height:1.1">${v.order_number ? 'PEDIDO ' + esc(v.order_number) : 'PEDIDO'}</div>
+        <div class="b">${esc(ORDER_TYPES[v.order_type] || '')}${v.order_name ? ' · ' + esc(v.order_name) : ''}</div></div>`;
+}
+/** Kitchen slip: big order number, eat in / take away, name and the items. No prices. */
+export function kitchenHtml(v: any, e: Company) {
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cozinha ${v.order_number || ''}</title><style>${slipCss(e.config.receipt.paper === '58' ? 58 : 80)}
+        .item { font-size: 1.35em; font-weight: bold; margin: 3px 0; } .q { display: inline-block; min-width: 2.4em; }</style></head><body>
+        <div class="pagina"><div class="c b">COZINHA</div>${orderBlock(v)}
+        <div class="c p">${dateTime(v.created_at)} · ${esc(v.seller || '')}</div><hr>
+        ${v.items.map((i: any) => `<div class="item"><span class="q">${qty(i.sale_qty)}×</span> ${esc(i.name)}</div>${i.mode === 'pack' || (i.sale_unit && i.sale_unit !== 'un') ? `<div class="p">${esc(i.sale_unit)}</div>` : ''}`).join('')}
+        ${v.notes ? `<hr><div class="b">Obs.: ${esc(v.notes)}</div>` : ''}
+        <hr><div class="c p">Venda nº ${esc(v.number)}</div></div></body></html>`;
+}
+export const printKitchen = (v: any, e: Company) => printHtml(kitchenHtml(v, e));
+/** Receipt and kitchen slip at once (one print dialog). */
+export function printReceiptAndKitchen(v: any, e: Company) {
+    const r = receiptHtml(v, e), k = kitchenHtml(v, e);
+    const body = (h: string) => h.slice(h.indexOf('<body>') + 6, h.lastIndexOf('</body>'));
+    const head = (h: string) => h.slice(0, h.indexOf('<body>'));
+    // the receipt may be A4: then they print separately
+    if (e.config.receipt.paper === 'a4' || e.config.receipt.paper === 'a5') { printHtml(r); setTimeout(() => printHtml(k), 1500); return; }
+    printHtml(head(k) + '<body>' + body(r) + body(k) + '</body></html>');
+}
 
 // ---------------------------------------------------------------- return (exchange voucher / money given back)
 /** rv: { number, type, sale_number, created_at, user_name, customer, reason, items[{name, sale_qty, sale_unit, unit_price, total}], total, credit_left } */

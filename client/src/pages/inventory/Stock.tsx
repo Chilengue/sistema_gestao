@@ -9,6 +9,8 @@ import { useData, useForm } from '@/shared/hooks';
 import { hasPack, type Product } from '@/shared/utils/prices';
 import { date, dateTime, money, qty } from '@/shared/utils/format';
 import { R, validate } from '@/shared/utils/validation';
+import Download from '@/shared/components/Download';
+import type { Rel } from '@/shared/utils/print';
 
 const TYPES: Record<string, [string, string]> = {
     entry: ['Entrada', 'ok'], sale: ['Venda', 'info'], adjustment: ['Ajuste', 'aviso'], cancellation: ['Cancelamento', ''], loss: ['Perda', 'erro'],
@@ -26,6 +28,7 @@ export default function Stock() {
     return (
         <>
             <Header title="Stock" sub="Entradas de mercadoria (actualizam o custo médio), contagens e histórico.">
+                <Download label="Relatório de stock" load={() => api.get<Rel>('/reports/stock-value')} />
                 <button className="bt" disabled={!product} onClick={() => setAction('adjustment')}><ClipboardCheck size={16} />Contagem / ajuste</button>
                 <button className="bt pri" disabled={!product} onClick={() => setAction('entry')}><PackagePlus size={16} />Entrada de mercadoria</button>
             </Header>

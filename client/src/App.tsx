@@ -1,6 +1,6 @@
 // App.tsx — the store application: side menu (Point of sale / Inventory / Management), top bar with notices
 // and the user account. No plans or licences: the software belongs to the store.
-import { Store } from 'lucide-react';
+import { Store, UtensilsCrossed } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useSession } from '@/shared/contexts/SessionContext';
 import { menuFor } from '@/routes/menus';
@@ -33,7 +33,7 @@ export default function App() {
 
     return (
         <AppLayout
-            brand={{ icon: Store, name: company.name, sub: t('Comércio'), logo: company.config.receipt.icon }}
+            brand={{ icon: company.type === 'snackbar' ? UtensilsCrossed : Store, name: company.name, sub: t(company.type === 'snackbar' ? 'Lanchonete / takeaway' : 'Comércio'), logo: company.config.receipt.icon }}
             groups={groups} root="/"
             user={{ name: user.name, photo: user.photo, details: `${roleName(user.role, company.type)} · ${user.username}` }}
             topActions={<><AppearanceSelector companyColor={company.colors.menu} /><LanguageSelector /><CalculatorMenu vatRate={company.config.receipt.vat} /><Notifications /></>}

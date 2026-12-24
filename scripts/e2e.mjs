@@ -69,7 +69,8 @@ try {
     server.stdout.on('data', (d) => (log += d)); server.stderr.on('data', (d) => (log += d));
     for (let i = 0; i < 50; i++) { try { if ((await fetch(`${BASE}/health`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 200)); }
 
-    const today = new Date().toISOString().slice(0, 10);
+    // the store's day (TIMEZONE), like the server — not the UTC day (they differ late at night)
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: process.env.TIMEZONE || 'Africa/Maputo' }).format(new Date());
     let username, productId, packProductId, customerId, saleId, quoteId, reservationId, purchaseId, payableId, receivableId;
 
     await step('security: write without the fetch header is refused', async () => {
@@ -265,11 +266,89 @@ try {
         const rel = await get('/reports/sales-list?from=2000-01-01&to=2100-01-01');
         assert(rel.from === today && rel.to === today && rel.lines.length === 1, `operator report ${rel.from} ${rel.lines.length}`);
         await get(`/returns/sale/${returnSaleNumber}`, { expect: 403 });   // sold by someone else
+        await get('/reports/income-statement', { expect: 403 });   // costs and profit are for managers
         const own = await get(`/returns/sale/${mine.number}`);
         await post('/returns', { sale_id: mine.id, type: 'exchange', reason: 'Troca', items: [{ sale_item_id: own.items[0].id, qty: 1 }] });
         const regs = await get('/cash-register');
         assert(regs.every((r) => r.user_name === 'Caixa Dois'), 'only their cash registers');
         cookie = adminCookie;
+    });
+    await step('snack bar: orders with number of the day, kitchen flow, back to retail', async () => {
+        const me = await put('/company/type', { type: 'snackbar' });
+        assert(me.company.type === 'snackbar', `type ${me.company.type}`);
+        assert((await get('/categories')).some((c) => c.name === 'Hambúrgueres'), 'snack bar categories added');
+        if (!(await get('/cash-register/current'))) await post('/cash-register/open', { opening_float: 0 });
+        const a = await post('/sales', { items: [{ product_id: productId, qty: 1 }], payments: [{ method: 'cash', amount: 100 }], order_type: 'eat_in', order_name: 'Ana' });
+        const b = await post('/sales', { items: [{ product_id: productId, qty: 1 }], payments: [{ method: 'cash', amount: 100 }] });
+        assert(a.order_number === 1 && b.order_number === 2, `numbers ${a.order_number} ${b.order_number}`);
+        assert(a.order_status === 'preparing' && a.order_type === 'eat_in' && a.order_name === 'Ana' && b.order_type === 'takeaway', JSON.stringify(a));
+        let orders = await get('/orders');
+        assert(orders.length === 2 && orders.every((o) => o.items.length === 1), `orders ${orders.length}`);
+        await post(`/orders/${a.id}/status`, { status: 'ready' });
+        orders = await get('/orders');
+        assert(orders[0].id === a.id && orders[0].order_status === 'ready', 'ready first');
+        await post(`/orders/${a.id}/status`, { status: 'delivered' });
+        await post(`/orders/${a.id}/status`, { status: 'nope' }, { expect: 400 });
+        const rel = await get(`/reports/orders-by-day?from=${today}&to=${today}`);
+        assert(rel.lines[0].orders === 2 && rel.lines[0].eat_in === 1, JSON.stringify(rel.lines));
+        await put('/company/type', { type: 'retail' });
+        const c = await post('/sales', { items: [{ product_id: productId, qty: 1 }], payments: [{ method: 'cash', amount: 100 }] });
+        assert(c.order_number === null && c.order_status === null, 'retail sale is not an order');
+        await get('/reports/orders-by-day', { expect: 403 });
+    });
+    await step('products by Excel: check, errors, save all or nothing', async () => {
+        const n0 = (await get('/products')).length;
+        const row = (line, o) => ({ line, unit: 'un', sale_price: 10, ...o });
+        const rows = [
+            row(2, { name: 'Óleo 1L', barcode: '0012345', category: 'Categoria Nova', supplier: 'Armazém Sul', sale_price: 145.5, cost_price: 110, initial_stock: 60 }),
+            row(3, { name: 'Açúcar', category: 'CATEGORIA NOVA', pack: 'saco', units_per_pack: 2, pack_price: 19 }),
+        ];
+        const a = await post('/products/import', { rows });
+        assert(a.ready === 2 && a.saved === 0 && a.new_categories.length === 1 && a.new_suppliers.length === 1, JSON.stringify(a));
+        assert((await get('/products')).length === n0, 'checking does not save');
+        assert((await post('/products/import', { rows, confirm: true })).saved === 2, 'saved');
+        const oil = (await get('/products?q=0012345'))[0];
+        assert(oil.category === 'Categoria Nova' && oil.supplier === 'Armazém Sul' && near(oil.stock, 60) && near(oil.cost_price, 110), JSON.stringify(oil));
+        const again = await post('/products/import', { rows, confirm: true });
+        assert(again.existing.length === 2 && again.saved === 0, 'existing products are not changed');
+        const bad = [row(2, { name: 'Bom' }), row(3, { name: 'Mau', sale_price: 0 })];
+        assert((await post('/products/import', { rows: bad })).errors[0].line === 3, 'error line');
+        await post('/products/import', { rows: bad, confirm: true }, { expect: 400 });
+        assert(!(await get('/products')).some((p) => p.name === 'Bom'), 'nothing saved when a line is wrong');
+        const many = Array.from({ length: 600 }, (_, i) => row(i + 2, { name: `Produto em massa ${i}` }));
+        await post('/products/import', { rows: many, confirm: true });
+        assert((await get('/products')).length === n0 + 602, 'the list is not cut at 500 products');
+    });
+    await step('accounting: VAT, returns, cost, losses, expenses, position', async () => {
+        const rel = (id) => get(`/reports/${id}?from=${today}&to=${today}`);
+        const snap = async () => {
+            const v = {};
+            for (const id of ['income-statement', 'financial-position']) for (const l of (await rel(id)).lines) v[l.label] = l.value;
+            for (const id of ['vat-summary', 'sales-journal', 'money-by-method', 'expenses-journal']) for (const [k, n] of Object.entries((await rel(id)).totals)) v[`${id}.${k}`] = n;
+            return v;
+        };
+        const before = await snap();
+        // 116 with 16% VAT included = 100 + 16; costs 60
+        const p = await post('/products', { name: 'Balde das contas', unit: 'un', sale_price: 116, cost_price: 60, initial_stock: 20 });
+        const v = await post('/sales', { items: [{ product_id: p.id, qty: 5 }], with_vat: true, payments: [{ method: 'cash', amount: 600 }] });
+        const item = (await get(`/returns/sale/${v.number}`)).items[0].id;
+        await post('/returns', { sale_id: v.id, type: 'refund', reason: 'Teste', refund_method: 'cash', items: [{ sale_item_id: item, qty: 2 }] });
+        await post('/returns', { sale_id: v.id, type: 'exchange', reason: 'Teste', items: [{ sale_item_id: item, qty: 1 }] });
+        await post('/stock/adjustments', { product_id: p.id, quantity: 17, reason: 'Partiu-se um', loss: true });
+        await post('/finance/payables', { description: 'Renda', category: 'Renda', amount: 50, due_date: today });
+        await post('/finance/payables', { description: 'ISPC', category: 'Impostos', amount: 10, due_date: today, paid: true, method: 'cash' });
+        await post('/finance/payables', { description: 'Mercadoria', category: 'Fornecedores', amount: 500, due_date: today });
+        const after = await snap();
+        const expected = {
+            'Vendas (com IVA)': 580, '(−) Devoluções': -348, '(−) IVA cobrado aos clientes': -32, 'Vendas líquidas': 200, '(−) Custo das mercadorias vendidas': -120,
+            '(−) Quebras e acertos de stock': -60, 'Lucro bruto': 20, '(−) Renda': -50, 'Resultado antes de impostos': -30, '(−) Impostos': -10, 'Resultado líquido': -40,
+            'Mercadoria em stock (a preço de custo)': 1020, 'Dívidas a fornecedores': 500, 'Outras contas por pagar': 50, 'Créditos de troca por usar': 116,
+            'Diferença (sem contar caixa e banco)': 354, 'vat-summary.base': 200, 'vat-summary.vat': 32, 'sales-journal.total': 232, 'sales-journal.vat': 32,
+            'money-by-method.received': 580, 'money-by-method.paid': 242, 'expenses-journal.value': 60,
+        };
+        for (const [k, n] of Object.entries(expected)) assert(near((after[k] || 0) - (before[k] || 0), n), `${k}: ${before[k]} → ${after[k]}, expected ${n}`);
+        const list = await get('/reports');
+        assert(list.filter((r) => r.group === 'Contabilidade').length === 7, 'accounting reports');
     });
     await step('reports: every report runs', async () => {
         const list = await get('/reports');

@@ -1,11 +1,12 @@
 // server/src/modules/company.ts — /company: store details, colours, receipt and sales rules (administrator only).
 import { z } from 'zod';
 import { q1, run } from '../db/database';
+import { audit } from '../shared/common';
 import { requireRole, Routes, validateBody, type Request } from '../http/router';
 import { color, email, requiredName, taxId, requiredPhone, text } from '../shared/validation';
 import { sessionData } from './auth';
 import { validateIcon } from '../shared/common';
-import { DEFAULT_COLORS } from '../shared/defaults';
+import { CATEGORY_ICONS, DEFAULT_CATEGORIES, DEFAULT_COLORS, SUPPORTED_TYPES, supportedType } from '../shared/defaults';
 
 const r = new Routes('/company');
 
@@ -30,6 +31,7 @@ const configSchema = z.object({
     expiry_alert_days: z.coerce.number().int().min(7, 'Mínimo 7 dias.').max(365, 'Máximo 365 dias.'),
     online_orders: z.boolean().default(false),
     deliveries: z.boolean().default(false),
+    kitchen_ticket: z.boolean().optional(),
 });
 
 const receiptSchema = z.object({
@@ -84,7 +86,8 @@ r.put('/colors', requireRole('admin'), validateBody(colorsSchema), async (req) =
 });
 
 r.post('/colors/reset', requireRole('admin'), async (req) => {
-    await run('UPDATE companies SET colors = ? WHERE id = ?', DEFAULT_COLORS.retail, req.session.companyId);
+    const e = await q1<{ type: string }>('SELECT type FROM companies WHERE id = ?', req.session.companyId);
+    await run('UPDATE companies SET colors = ? WHERE id = ?', DEFAULT_COLORS[supportedType(e?.type)], req.session.companyId);
     return await sessionData(req.session);
 });
 
@@ -97,4 +100,22 @@ r.put('/receipt', requireRole('admin'), validateBody(receiptSchema), async (req)
 r.put('/config', requireRole('admin'), validateBody(configSchema), async (req) => {
     await changeConfig(req.session.companyId, (c) => ({ ...c, ...req.body }));
     return await sessionData(req.session);
+});
+
+/**
+ * Business type: shop (retail) or snack bar / takeaway (snackbar). Changing it keeps every product, sale and report;
+ * it adds the usual categories of the new type that are missing, and its colours.
+ */
+r.put('/type', requireRole('admin'), validateBody(z.object({ type: z.enum(SUPPORTED_TYPES, { error: 'Tipo de negócio inválido.' }) })), async (req) => {
+    const s = req.session;
+    const type = req.body.type as typeof SUPPORTED_TYPES[number];
+    const e = await q1<{ type: string }>('SELECT type FROM companies WHERE id = ?', s.companyId);
+    if (supportedType(e?.type) !== type) {
+        await run('UPDATE companies SET type = ?, colors = ? WHERE id = ?', type, DEFAULT_COLORS[type], s.companyId);
+        let i = 100;
+        for (const [name, c] of DEFAULT_CATEGORIES[type])
+            await run(`INSERT IGNORE INTO categories (company_id, name, color, icon, sort_order) VALUES (?, ?, ?, ?, ?)`, s.companyId, name, c, CATEGORY_ICONS[name] || '', i++);
+        await audit(s.companyId, s.userId, 'company.type', type === 'snackbar' ? 'Lanchonete / takeaway' : 'Comércio');
+    }
+    return await sessionData(s);
 });

@@ -2,16 +2,17 @@
 //   Devolução → the customer brings products back: exchange (voucher for other products) or money back
 //   Caixa     → open, cash in / cash out, close and print; drawer of this computer
 //   Hoje      → what this cashier sold today (reprint) and the sales waiting to be sent (made without connection)
+//   Pedidos   → snack bar only ("5 em 1"): orders being prepared, ready to call, delivered
 // The cashier never sees yesterday's sales: the server only gives them today's.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDownCircle, ArrowUpCircle, Lock, Printer, RefreshCw, Trash2, Undo2, Unlock, Archive } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Lock, Printer, RefreshCw, Trash2, Undo2, Unlock, Archive, ChefHat, BellRing, CheckCheck, RotateCcw } from 'lucide-react';
 import { api, ApiError } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
 import { Alert, Field, Entry, Modal, Segments, Loading, Empty, Choice } from '@/shared/components/ui';
 import { useNotice, useError } from '@/shared/contexts/ToastContext';
 import { useData } from '@/shared/hooks';
-import { printCashRegisterClosing, printReceipt, printReturn } from '@/shared/utils/print';
+import { printCashRegisterClosing, printKitchen, printReceipt, printReturn, ORDER_TYPES } from '@/shared/utils/print';
 import { dateTime, money, METHODS, qty, todayIso } from '@/shared/utils/format';
 import { CloseCashRegister, Movement, SalesReport, PrintButtons } from './CashRegister';
 import { isOffline, pending, removePending, retryPending, sendPending } from '@/shared/services/offline';
@@ -284,4 +285,73 @@ export async function findVoucher(number: number): Promise<Voucher> {
     const v = await api.get<{ number: number; credit_left: number }>(`/returns/voucher/${number}`);
     if (!(v.credit_left > 0)) throw new ApiError(409, `O vale nº ${number} já foi todo usado.`);
     return v;
+}
+
+// ---------------------------------------------------------------- snack bar: orders
+/** Today's orders that are still open (preparing / ready): for the button counter. Refreshed every 15 s. */
+export function useOpenOrders(enabled: boolean) {
+    const [orders, setOrders] = useState<any[]>([]);
+    useEffect(() => {
+        if (!enabled) return;
+        let stop = false;
+        const load = () => { if (!isOffline()) api.get<any[]>('/orders').then((l) => { if (!stop) setOrders(l); }).catch(() => undefined); };
+        load();
+        const t = window.setInterval(load, 15_000);
+        window.addEventListener('dados-mudaram', load);
+        return () => { stop = true; window.clearInterval(t); window.removeEventListener('dados-mudaram', load); };
+    }, [enabled]);
+    return orders.filter((o) => o.order_status !== 'delivered');
+}
+
+const minutesSince = (iso: string) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
+
+export function OrdersPanel({ close }: { close: () => void }) {
+    const { company } = useSession();
+    const showError = useError();
+    const { data, reload, setData } = useData<any[]>(() => api.get('/orders'), []);
+    useEffect(() => { const t = window.setInterval(() => { void reload(); }, 10_000); return () => window.clearInterval(t); }, [reload]);
+    const move = async (o: any, status: string) => {
+        try {
+            await api.post(`/orders/${o.id}/status`, { status });
+            setData((data || []).map((x) => (x.id === o.id ? { ...x, order_status: status } : x)));
+            void reload();
+            window.dispatchEvent(new Event('dados-mudaram'));
+        } catch (e) { showError(e); }
+    };
+    const kitchen = async (o: any) => { try { printKitchen(await api.get(`/sales/${o.id}`), company); } catch (e) { showError(e); } };
+    const preparing = (data || []).filter((o) => o.order_status === 'preparing');
+    const ready = (data || []).filter((o) => o.order_status === 'ready');
+    const delivered = (data || []).filter((o) => o.order_status === 'delivered');
+
+    const Card = ({ o }: { o: any }) => (
+        <div className={`pedido ${o.order_status}`}>
+            <div className="linha entre">
+                <b className="pedido-num num">{o.order_number}</b>
+                <span className="fraco">{ORDER_TYPES[o.order_type] || ''} · {minutesSince(o.created_at)} min</span>
+            </div>
+            {o.order_name && <div className="pedido-nome">{o.order_name}</div>}
+            <div className="pedido-itens">{(o.items || []).map((i: any, k: number) => <div key={k}><b>{qty(i.sale_qty)}×</b> {i.name}</div>)}</div>
+            <div className="linha quebra" style={{ gap: 6 }}>
+                {o.order_status === 'preparing' && <button className="bt pri p cresce" onClick={() => move(o, 'ready')}><BellRing size={14} />Pronto</button>}
+                {o.order_status === 'ready' && <button className="bt ok p cresce" onClick={() => move(o, 'delivered')}><CheckCheck size={14} />Entregue</button>}
+                {o.order_status !== 'preparing' && <button className="bt p" title="Voltar a preparar" onClick={() => move(o, 'preparing')}><RotateCcw size={14} /></button>}
+                <button className="bt p fantasma" title="Talão da cozinha" onClick={() => kitchen(o)}><Printer size={14} /></button>
+            </div>
+        </div>
+    );
+    return (
+        <Modal title="Pedidos de hoje" size="largo" close={close}>
+            {!data ? <Loading /> : (
+                <div className="pilha">
+                    <div className="pedidos-colunas">
+                        <div><h3><ChefHat size={16} style={{ verticalAlign: -3 }} /> A preparar ({preparing.length})</h3>
+                            {preparing.length ? preparing.map((o) => <Card key={o.id} o={o} />) : <div className="fraco">Nada a preparar.</div>}</div>
+                        <div><h3><BellRing size={16} style={{ verticalAlign: -3 }} /> Prontos: chamar ({ready.length})</h3>
+                            {ready.length ? ready.map((o) => <Card key={o.id} o={o} />) : <div className="fraco">Nenhum pedido à espera.</div>}</div>
+                    </div>
+                    {delivered.length > 0 && <div className="fraco">Entregues há pouco: {delivered.map((o) => o.order_number).join(', ')}</div>}
+                </div>
+            )}
+        </Modal>
+    );
 }

@@ -18,6 +18,7 @@ import Suppliers from '@/pages/inventory/Suppliers';
 // management
 import Customers from '@/pages/management/Customers';
 import Finance from '@/pages/management/Finance';
+import Accounting from '@/pages/management/Accounting';
 import Reports from '@/pages/management/Reports';
 import Settings from '@/pages/management/Settings';
 
@@ -32,6 +33,7 @@ const ROUTES: Route[] = [
     { path: '/sales', screen: Sales, menu: true },
     { path: '/customers', screen: Customers, menu: true },
     { path: '/finance', screen: Finance, menu: true },
+    { path: '/accounting', screen: Accounting, menu: true },
     { path: '/reports', screen: Reports, menu: true },
     { path: '/products', screen: Products, menu: true },
     { path: '/stock', screen: Stock, menu: true },

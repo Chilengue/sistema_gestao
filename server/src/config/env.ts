@@ -37,6 +37,8 @@ export const config = {
      *   Windows: the shared printer, e.g. \\localhost\POS80   ·   Linux: /dev/usb/lp0
      */
     drawerDevice: text('DRAWER_DEVICE'),
+    /** npm start opens the browser on this computer. Default: yes, except NODE_ENV=production (a server on the Internet has no screen). */
+    openBrowser: boolean('OPEN_BROWSER', text('NODE_ENV') !== 'production'),
     db: {
         host: text('DB_HOST', '127.0.0.1'),
         port: number('DB_PORT', 3306),

@@ -10,6 +10,7 @@
 //            node dist-server/server.cjs --migrate     → creates/updates the tables, then exits
 import { config, production } from './config/env';
 import fs from 'node:fs';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import compression from 'compression';
@@ -179,6 +180,17 @@ function createApp() {
     return app;
 }
 
+/** Opens the address in the computer's browser (npm start on the shop computer). Never on a host (OPEN_BROWSER=false). */
+function openBrowser(url: string) {
+    const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] as const
+        : process.platform === 'darwin' ? ['open', [url]] as const : ['xdg-open', [url]] as const;
+    try {
+        const p = spawn(cmd[0], [...cmd[1]], { stdio: 'ignore', detached: true, windowsHide: true });
+        p.on('error', () => undefined);
+        p.unref();
+    } catch { /* no browser (server without a screen) */ }
+}
+
 // ---------------------------------------------------------------- startup
 async function start() {
     const args = process.argv.slice(2);
@@ -199,8 +211,11 @@ async function start() {
     }
     const app = createApp();
     const server = app.listen(config.port, config.host, () => {
-        console.log(`Retail management (web) running on http://localhost:${config.port}  ·  time zone ${config.timezone}${production ? '' : '  ·  development'}`);
+        // 127.0.0.1 and not "localhost": another program on the same port over IPv6 would answer "localhost" instead of this one
+        const url = `http://127.0.0.1:${config.port}`;
+        console.log(`Retail management (web) running on ${url}  ·  time zone ${config.timezone}${production ? '' : '  ·  development'}`);
         if (!UI_FOLDER) console.log('Warning: the client is not built (npm run build).');
+        else if (config.openBrowser) openBrowser(url);
     });
     const stop = () => {
         console.log('Stopping…');

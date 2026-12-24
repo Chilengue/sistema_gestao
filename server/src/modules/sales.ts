@@ -1,6 +1,6 @@
 // server/src/modules/sales.ts — /sales: record, look up and cancel sales (with cash register, credit, quotes and reservations).
 import { z } from 'zod';
-import { today, todayPlus, insert, nextNumber, q, q1, run, transaction } from '../db/database';
+import { today, todayPlus, insert, nextNumber, q, q1, run, transaction, localDay } from '../db/database';
 import { conflict, AppError, notFound, invalidRequest, forbidden } from '../http/errors';
 import { isManager, requireRole, idParam, Routes, validateBody, type Session } from '../http/router';
 import { date, money, id, optionalId, quantity, r2, r3, text } from '../shared/validation';
@@ -69,6 +69,9 @@ const saleSchema = z.object({
     offline_at: z.string().datetime({ offset: true }).optional(),
     /** open the drawer plugged into the server's printer (DRAWER_DEVICE) */
     open_drawer: z.boolean().default(false),
+    /** snack bar: eat in or take away, and the name called when the order is ready */
+    order_type: z.enum(['eat_in', 'takeaway']).default('takeaway'),
+    order_name: text(60),
 });
 type SaleData = z.infer<typeof saleSchema>;
 
@@ -102,6 +105,8 @@ interface Save {
     buyer_type?: 'individual' | 'company';
     /** sale made offline and sent later: its id in the browser and when it happened (stock may go negative: the goods already left) */
     client_uuid?: string; offline_at?: Date | null;
+    /** snack bar: the sale is an order (number of the day, eat in / take away, name to call) */
+    order?: { type: 'eat_in' | 'takeaway'; name: string } | null;
     /** VAT on this document. Empty: only the "included" mode from the settings (never changes the total of reservations already agreed). */
     with_vat?: boolean;
 }
@@ -156,12 +161,18 @@ export async function saveSale(s: Session, config: CompanyConfig, g: Save): Prom
 
     const totalCost = r2(g.lines.reduce((t, l) => t + l.quantity * l.unit_cost, 0));
     const number = await nextNumber(s.companyId, 'sale');
+    // order of the day: starts again at 1 every day. An offline order is sent after it was served: it arrives as delivered.
+    const order = g.order ? {
+        order_number: await nextNumber(s.companyId, `order:${localDay(g.offline_at || new Date())}`),
+        order_type: g.order.type, order_name: g.order.name || '',
+        order_status: g.client_uuid ? 'delivered' : 'preparing', delivered_at: g.client_uuid ? new Date() : null,
+    } : {};
     const vid = await insert('sales', {
         company_id: s.companyId, number, user_id: s.userId, customer_id: g.customer_id, subtotal, discount, total, total_cost: totalCost,
         received: paid, change_due: changeDue, prescription_number: g.prescription_number || '', prescription_doctor: g.prescription_doctor || '',
         quote_id: g.quote_id ?? null, reservation_id: g.reservation_id ?? null, cash_register_id: cx?.id ?? null, notes: g.notes || '',
         buyer_type: g.buyer_type || 'individual', vat_rate: vat.vat_rate, vat_amount: vat.vat_amount, vat_added: vat.vat_added,
-        client_uuid: g.client_uuid ?? null, ...(g.offline_at ? { created_at: g.offline_at } : {}),
+        client_uuid: g.client_uuid ?? null, ...(g.offline_at ? { created_at: g.offline_at } : {}), ...order,
     });
 
     const doc = `Venda nº ${number}`;
@@ -271,7 +282,9 @@ r.post('/', validateBody(saleSchema), async (req) => {
             const p = products.get(i.product_id)!;
             return { ...computeLine(p, i.mode, i.qty, pricesQuote.get(`${p.id}:${i.mode}`)), unit_cost: p.cost_price };
         });
-        return await saveSale(s, config, { ...d, offline_at: offlineAt, lines, products, withdrawStock: true });
+        const snackbar = (await q1<{ type: string }>('SELECT type FROM companies WHERE id = ?', s.companyId))?.type === 'snackbar';
+        return await saveSale(s, config, { ...d, offline_at: offlineAt, lines, products, withdrawStock: true,
+            order: snackbar ? { type: d.order_type, name: d.order_name || '' } : null });
     });
     // the drawer opens only because a sale was made (never for an offline sale that is only being sent now)
     if (d.open_drawer && !d.client_uuid) openDrawer();

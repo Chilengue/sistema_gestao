@@ -1,18 +1,24 @@
 // server/src/modules/reports.ts — /reports: each report is a definition (title, columns, SQL).
 // The client shows the table, prints it on A4 (or PDF) and exports it to CSV/Excel.
 // SQL parameters: ?1 = start date, ?2 = end date ("YYYY-MM-DD", local days), ?3 = user (operator) or NULL.
-import { today, q } from '../db/database';
+import { today, q, q1 } from '../db/database';
 import { notFound, forbidden } from '../http/errors';
 import { isManager, Routes, type Session } from '../http/router';
 import { r2 } from '../shared/validation';
+import { ACCOUNTING_REPORTS } from './accounting';
 
 type ColType = 'text' | 'status' | 'money' | 'qty' | 'date' | 'datetime' | 'pct' | 'integer';
 interface Column { k: string; label: string; type: ColType; total?: boolean }
-interface Report {
+export interface Report {
     id: string; group: string; title: string; description: string; columns: Column[];
-    sql: string; period?: boolean; operator?: boolean; chart?: { label: string; amount: string };
+    sql?: string;
+    /** instead of SQL: computed report (accounting) */
+    build?: (from: string, to: string) => Promise<object[]>;
+    period?: boolean; operator?: boolean; chart?: { label: string; amount: string };
     /** can be filtered by seller / cashier (?3) */
     byUser?: boolean;
+    /** only for these business types (empty = every type) */
+    types?: string[];
 }
 
 const IN_PERIOD = (col: string) => `local_day(${col}) BETWEEN ?1 AND ?2`;
@@ -187,6 +193,19 @@ const REPORTS: Report[] = [
               WHERE ${IN_PERIOD('m.created_at')} AND ${BY_USER('c.user_id')} GROUP BY 1 ORDER BY 1`,
     },
     {
+        id: 'orders-by-day', byUser: true, types: ['snackbar'], group: 'Balcão', title: 'Pedidos por dia', period: true, chart: { label: 'day', amount: 'orders' },
+        description: 'Quantos pedidos, para comer aqui ou para levar, o valor e o tempo médio até ficar pronto.',
+        columns: [{ k: 'day', label: 'Dia', type: 'date' }, { k: 'orders', label: 'Pedidos', type: 'integer', total: true },
+            { k: 'eat_in', label: 'Comer aqui', type: 'integer', total: true }, { k: 'takeaway', label: 'Para levar', type: 'integer', total: true },
+            { k: 'total', label: 'Valor', type: 'money', total: true }, { k: 'ticket', label: 'Ticket médio', type: 'money' },
+            { k: 'minutes', label: 'Minutos até pronto', type: 'integer' }],
+        sql: `SELECT local_day(v.created_at) AS day, COUNT(*) AS orders,
+                     COUNT(CASE WHEN v.order_type = 'eat_in' THEN 1 END) AS eat_in, COUNT(CASE WHEN v.order_type = 'takeaway' THEN 1 END) AS takeaway,
+                     SUM(v.total) AS total, AVG(v.total) AS ticket,
+                     ROUND(AVG(CASE WHEN v.ready_at IS NOT NULL THEN TIMESTAMPDIFF(SECOND, v.created_at, v.ready_at) / 60 END)) AS minutes
+              FROM sales v WHERE ${SALES_OK} AND v.order_number IS NOT NULL GROUP BY 1 ORDER BY 1`,
+    },
+    {
         id: 'returns', byUser: true, group: 'Balcão', title: 'Devoluções', period: true, operator: true, chart: { label: 'reason', amount: 'total' },
         description: 'Produtos devolvidos: troca (vale) ou dinheiro devolvido, com o motivo.',
         columns: [{ k: 'number', label: 'Nº', type: 'integer' }, { k: 'date', label: 'Data', type: 'datetime' }, { k: 'sale_number', label: 'Venda nº', type: 'integer' },
@@ -233,13 +252,15 @@ const REPORTS: Report[] = [
         sql: `SELECT category, COUNT(*) AS n, SUM(amount) AS total FROM payables WHERE status = 'paid' AND ${IN_PERIOD('paid_at')}
               GROUP BY category ORDER BY total DESC`,
     },
+    ...ACCOUNTING_REPORTS,
 ];
 
-const visible = (rel: Report, s: Session) => rel.operator || isManager(s);
+const visible = (rel: Report, s: Session, type: string) => (rel.operator || isManager(s)) && (!rel.types || rel.types.includes(type));
+const companyType = async (s: Session) => (await q1<{ type: string }>('SELECT type FROM companies WHERE id = ?', s.companyId))?.type || 'retail';
 
 const r = new Routes('/reports');
 
-r.get('/', async (req) => REPORTS.filter((x) => visible(x, req.session)).map(({ sql: _sql, ...x }) => x));
+r.get('/', async (req) => { const t = await companyType(req.session); return REPORTS.filter((x) => visible(x, req.session, t)).map(({ sql: _sql, build: _build, ...x }) => x); });
 
 /** Sellers / cashiers for the report filter (managers). */
 r.get('/users', async (req) => (isManager(req.session)
@@ -249,7 +270,7 @@ r.get('/users', async (req) => (isManager(req.session)
 r.get('/:id', async (req) => {
     const rel = REPORTS.find((x) => x.id === req.params.id);
     if (!rel) throw notFound('Relatório não encontrado.');
-    if (!visible(rel, req.session)) throw forbidden();
+    if (!visible(rel, req.session, await companyType(req.session))) throw forbidden();
     const date = (v: unknown, d: string) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : d);
     const h = today();
     const manager = isManager(req.session);
@@ -260,10 +281,10 @@ r.get('/:id', async (req) => {
     const chosen = Number(req.query.user_id);
     const user = !manager ? req.session.userId : rel.byUser && Number.isInteger(chosen) && chosen > 0 ? chosen : null;
     // ?1 = from, ?2 = to, ?3 = user or NULL, ?4 = today
-    const params: unknown[] = /\?\d/.test(rel.sql) ? [from, to, user, h] : [];
-    const lines = await q<Record<string, unknown>>(rel.sql, ...params);
+    const params: unknown[] = rel.sql && /\?\d/.test(rel.sql) ? [from, to, user, h] : [];
+    const lines: any[] = rel.build ? await rel.build(from, to) : await q(rel.sql!, ...params);
     const totals: Record<string, number> = {};
     for (const c of rel.columns) if (c.total) totals[c.k] = r2(lines.reduce((t, l) => t + (Number(l[c.k]) || 0), 0));
-    const { sql: _sql, ...info } = rel;
+    const { sql: _sql, build: _build, ...info } = rel;
     return { ...info, from: rel.period ? from : null, to: rel.period ? to : null, lines, totals, generated_at: new Date().toISOString() };
 });

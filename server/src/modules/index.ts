@@ -9,6 +9,7 @@ import './customers';
 import './cashRegister';
 import './sales';
 import './returns';
+import './orders';
 import './quotes';
 import './reservations';
 import './purchases';

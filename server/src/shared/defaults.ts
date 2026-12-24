@@ -1,5 +1,9 @@
 // server/src/shared/defaults.ts — default values (colours, categories, units, settings and receipt), same as the client.
-export type CompanyType = 'pharmacy' | 'hardware' | 'retail' | 'restaurant';
+export type CompanyType = 'pharmacy' | 'hardware' | 'retail' | 'restaurant' | 'snackbar';
+/** Business types this version creates: shop and small snack bar / takeaway. */
+export const SUPPORTED_TYPES = ['retail', 'snackbar'] as const;
+export type SupportedType = typeof SUPPORTED_TYPES[number];
+export const supportedType = (t: unknown): SupportedType => (t === 'snackbar' ? 'snackbar' : 'retail');
 
 export interface Colors { primary: string; menu: string; accent: string; background: string }
 
@@ -44,6 +48,7 @@ export interface CompanyConfig {
     require_cash_register: boolean;           // only sells with the cash register open
     online_orders: boolean;         // restaurant: accepts orders on the public page
     deliveries: boolean;               // restaurant: home delivery
+    kitchen_ticket: boolean;           // snack bar: prints the kitchen slip (order number, items, no prices) with each order
     receipt: ReceiptConfig;
 }
 
@@ -52,6 +57,7 @@ export const DEFAULT_COLORS: Record<CompanyType, Colors> = {
     hardware: { primary: '#c2410c', menu: '#1c1917', accent: '#f59e0b', background: '#f5f5f4' },
     retail: { primary: '#2563eb', menu: '#0f172a', accent: '#f97316', background: '#f4f6fa' },
     restaurant: { primary: '#be123c', menu: '#1f0b10', accent: '#f59e0b', background: '#faf6f5' },
+    snackbar: { primary: '#ea580c', menu: '#1c1410', accent: '#facc15', background: '#fbf7f2' },
 };
 
 export const DEFAULT_RECEIPT: ReceiptConfig = {
@@ -62,7 +68,7 @@ export const DEFAULT_RECEIPT: ReceiptConfig = {
 
 export const DEFAULT_CONFIG: CompanyConfig = {
     quote_validity_days: 15, reservation_validity_days: 7, credit_term_days: 30, operator_max_discount: 10,
-    expiry_alert_days: 90, require_cash_register: true, online_orders: true, deliveries: true, receipt: DEFAULT_RECEIPT,
+    expiry_alert_days: 90, require_cash_register: true, online_orders: true, deliveries: true, kitchen_ticket: true, receipt: DEFAULT_RECEIPT,
 };
 
 /** Merges the saved configuration with the defaults (receipt included). */
@@ -113,6 +119,10 @@ export const DEFAULT_CATEGORIES: Record<CompanyType, [string, string][]> = {
         ['Entradas', '#f59e0b'], ['Pratos principais', '#be123c'], ['Grelhados', '#b45309'], ['Mariscos', '#0ea5e9'],
         ['Acompanhamentos', '#65a30d'], ['Sobremesas', '#db2777'], ['Bebidas', '#2563eb'], ['Cafetaria', '#78350f'],
     ],
+    snackbar: [
+        ['Hambúrgueres', '#ea580c'], ['Sandes e tostas', '#ca8a04'], ['Pizzas', '#dc2626'], ['Frango e batatas', '#b45309'],
+        ['Menus', '#7c3aed'], ['Bebidas', '#2563eb'], ['Sumos e batidos', '#16a34a'], ['Cafetaria', '#78350f'], ['Doces', '#db2777'],
+    ],
 };
 
 /** Default icon of each category (every business type). */
@@ -120,6 +130,8 @@ export const CATEGORY_ICONS: Record<string, string> = {
     // restaurant
     Entradas: '🥗', 'Pratos principais': '🍛', Grelhados: '🍗', Mariscos: '🦐', Acompanhamentos: '🍟',
     Sobremesas: '🍰', Bebidas: '🥤', Cafetaria: '☕',
+    // snack bar / takeaway
+    Hambúrgueres: '🍔', 'Sandes e tostas': '🥪', Pizzas: '🍕', 'Frango e batatas': '🍗', Menus: '🍱', 'Sumos e batidos': '🧃', Doces: '🍩',
     // pharmacy
     'Analgésicos e antipiréticos': '💊', Antibióticos: '🧪', 'Anti-inflamatórios': '🩹', 'Vitaminas e suplementos': '🍊',
     'Higiene e cuidado pessoal': '🧼', 'Primeiros socorros': '🚑', 'Bebé e mamã': '🍼', Dermocosmética: '🧴',
@@ -137,4 +149,5 @@ export const UNITS: Record<CompanyType, { base: string[]; packs: string[] }> = {
     hardware: { base: ['un', 'kg', 'm', 'm²', 'm³', 'litro', 'saco', 'barra', 'rolo', 'par'], packs: ['saco', 'caixa', 'rolo', 'lata', 'pacote', 'balde'] },
     retail: { base: ['un', 'kg', 'litro', 'garrafa', 'lata', 'pacote', 'par', 'dúzia'], packs: ['caixa', 'grade', 'fardo', 'pacote', 'saco', 'dúzia'] },
     restaurant: { base: ['prato', 'dose', 'meia dose', 'un', 'copo', 'garrafa', 'lata', 'chávena', 'fatia'], packs: ['grade', 'caixa', 'fardo'] },
+    snackbar: { base: ['un', 'dose', 'meia dose', 'menu', 'copo', 'lata', 'garrafa', 'fatia', 'porção', 'chávena'], packs: ['grade', 'caixa', 'fardo'] },
 };
