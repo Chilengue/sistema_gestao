@@ -25,7 +25,7 @@ import {
 import { api, ErrorApi } from '@/shared/services/api';
 import { deductStock, saveProducts, saveSale, newOneUuid, productsSavedItems, withoutConnection } from '@/shared/services/offline';
 import { useSession } from '@/shared/contexts/SessionContext';
-import { Alert, Field, Entry, Modal, SearchBox, Segments } from '@/shared/components/ui';
+import { Alert, Field, Entry, Modal, SearchBox, Segments, ShowMore } from '@/shared/components/ui';
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData } from '@/shared/hooks';
 import { calculateIva, available, line, packPrice, hasPack, type Mode, type Product } from '@/shared/utils/prices';
@@ -33,9 +33,10 @@ import { printQuote, printReceipt, printSimulation, TYPES_PURCHASE } from '@/sha
 import { money, METHODS, qty, qtyUnit, date, phonePretty, todayIso, todayMoreIso, now } from '@/shared/utils/formatting';
 import { FormCustomer, type Customer } from '@/pages/management/Customers';
 import { isPhoto, Icon, IconZoomable } from '@/shared/components/Icons';
+import { productIcon } from '@/shared/utils/product-icon';
 
-/** Cartões desenhados de uma vez: com milhares de produtos o ecrã ficava lento (a pesquisa procura em todos). */
-const MAX_CARDS = 300;
+/** Cartões desenhados de cada vez: com milhares de produtos o ecrã ficava lento. Ao deslizar aparecem os seguintes. */
+const PAGE_CARDS = 120;
 type PurchaseType = 'individual' | 'empresa';
 
 interface Line {
@@ -159,6 +160,8 @@ export default function Sell() {
             .catch(showError);
     }, [params, products]);
 
+    const [cards, setCards] = useState(PAGE_CARDS);
+    useEffect(() => setCards(PAGE_CARDS), [q, cat]);
     const visible = useMemo(() => {
         const t = q.trim().toLowerCase();
         return (products || []).filter(
@@ -330,6 +333,7 @@ export default function Sell() {
 
     /** Simular a cotação: imprime o carrinho tal como está, sem gravar nada e sem mexer no stock. Depois pode vender normalmente. */
     const iconCategory = (id: number | null) => categories?.find((c) => c.id === id)?.icon || '';
+    const iconOf = (p: Product) => productIcon(p, type, iconCategory(p.category_id));
     const simulateQuote = () => {
         const name = customer?.name || window.prompt('Nome do cliente (opcional):')?.trim() || '';
         printSimulation(
@@ -407,9 +411,9 @@ export default function Sell() {
                             )}
                         </div>
                     ) : (
-                        visible.slice(0, MAX_CARDS).map((p) => {
+                        visible.slice(0, cards).map((p) => {
                             const disp = available(p);
-                            const icon = p.icon || iconCategory(p.category_id);
+                            const icon = iconOf(p);
                             const color = p.category_color || '#64748b';
                             return (
                                 <button key={p.id} className="cp" disabled={disp <= 0} onClick={() => clickProduct(p)}>
@@ -469,11 +473,7 @@ export default function Sell() {
                             );
                         })
                     )}
-                    {visible.length > MAX_CARDS && (
-                        <div className="fraco" style={{ gridColumn: '1/-1', textAlign: 'center' }}>
-                            {`A mostrar ${MAX_CARDS} de ${visible.length}. Procure pelo nome ou código para ver os outros.`}
-                        </div>
-                    )}
+                    <ShowMore shown={Math.min(cards, visible.length)} total={visible.length} more={() => setCards((n) => n + PAGE_CARDS)} />
                 </div>
             </section>
 
@@ -523,12 +523,12 @@ export default function Sell() {
                             <div className="cl" key={l.key}>
                                 <div>
                                     <div className="nome">
-                                        {(l.product.icon || iconCategory(l.product.category_id)) && (
+                                        {iconOf(l.product) && (
                                             <>
                                                 <IconZoomable
                                                     className="icone-mini"
                                                     title={l.product.name}
-                                                    value={l.product.icon || iconCategory(l.product.category_id)}
+                                                    value={iconOf(l.product)}
                                                 />{' '}
                                             </>
                                         )}

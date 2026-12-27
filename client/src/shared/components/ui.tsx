@@ -1,6 +1,6 @@
 // shared/components/ui.tsx — peças visuais reutilizadas: campos, janelas, pesquisa, estados vazios, cabeçalhos.
 // (avisos → contexts/AvisosContext.tsx · useDados / useFormulario → hooks/)
-import { useEffect, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import { useEffect, useRef, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { Inbox, Loader2, Search, X } from 'lucide-react';
 
 interface FieldProps {
@@ -155,6 +155,26 @@ export function Header({ title, sub, children }: { title: string; sub?: ReactNod
                 {sub && <p>{sub}</p>}
             </div>
             {children && <div className="linha quebra">{children}</div>}
+        </div>
+    );
+}
+
+/** Fim de uma lista comprida: junta mais linhas quando se chega aqui a deslizar (ou ao carregar no botão). */
+export function ShowMore({ shown, total, more }: { shown: number; total: number; more: () => void }) {
+    const ref = useRef<HTMLButtonElement>(null);
+    const latest = useRef(more);
+    latest.current = more;
+    useEffect(() => {
+        const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && latest.current());
+        if (ref.current) o.observe(ref.current);
+        return () => o.disconnect();
+    }, [shown]);
+    if (shown >= total) return null;
+    return (
+        <div className="fraco" style={{ gridColumn: '1/-1', textAlign: 'center', padding: 12 }}>
+            <button ref={ref} type="button" className="bt p" onClick={more}>
+                {`Mostrar mais (${shown} de ${total})`}
+            </button>
         </div>
     );
 }

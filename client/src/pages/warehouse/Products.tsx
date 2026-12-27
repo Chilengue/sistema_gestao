@@ -1,9 +1,9 @@
 // pages/armazem/Produtos.tsx — medicamentos (farmácia) ou materiais (ferragem). O formulário mostra só os campos do negócio.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ban, Check, Edit3, FileSpreadsheet, PackagePlus, Plus, Power, X } from 'lucide-react';
 import { api, qs } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
-import { Alert, Header, Field, Loading, Entry, Choice, Toggle, Modal, SearchBox, Empty } from '@/shared/components/ui';
+import { Alert, Header, Field, Loading, Entry, Choice, Toggle, Modal, SearchBox, Empty, ShowMore } from '@/shared/components/ui';
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData, useForm } from '@/shared/hooks';
 import { packPrice, hasPack, type Product } from '@/shared/utils/prices';
@@ -12,11 +12,12 @@ import { R, validate } from '@/shared/utils/validation';
 import { EntryStock } from './Stock';
 import { ImportProducts } from './ImportProducts';
 import Download from '@/shared/components/Download';
+import { productIcon } from '@/shared/utils/product-icon';
 import { productsReport } from '@/shared/utils/products-report';
 import { ChooseIcon, IconZoomable } from '@/shared/components/Icons';
 
-/** Linhas desenhadas de uma vez (a pesquisa procura em todos os produtos). */
-const MAX_LINES = 300;
+/** Linhas desenhadas de cada vez; ao deslizar aparecem as seguintes. */
+const PAGE_LINES = 100;
 
 export default function Products() {
     const { type, terms } = useSession();
@@ -27,6 +28,8 @@ export default function Products() {
     const [edit, setEdit] = useState<Product | 'novo' | null>(null);
     const [entry, setEntry] = useState<Product | null>(null);
     const [excel, setExcel] = useState(false);
+    const [shown, setShown] = useState(PAGE_LINES);
+    useEffect(() => setShown(PAGE_LINES), [q, cat, low, inactive]);
     const showError = useError();
     const alert_listeners = useWarning();
     const { data: categories, reload: reloadCategories } = useData<any[]>(() => api.get('/categories'), []);
@@ -119,13 +122,14 @@ export default function Products() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.slice(0, MAX_LINES).map((p) => {
+                                {data.slice(0, shown).map((p) => {
+                                    const icon = productIcon(p, type, categories?.find((c) => c.id === p.category_id)?.icon);
                                     const lowStock = p.track_stock && p.stock <= p.min_stock;
                                     return (
                                         <tr key={p.id} className={p.active ? '' : 'inativo'}>
                                             <td>
                                                 <div className="linha" style={{ gap: 10, alignItems: 'flex-start' }}>
-                                                    {p.icon && <IconZoomable value={p.icon} title={p.name} className="icone-prato" />}
+                                                    {icon && <IconZoomable value={icon} title={p.name} className="icone-prato" />}
                                                     <div>
                                                         <b>{p.name}</b>
                                                         {!p.available && (
@@ -257,11 +261,7 @@ export default function Products() {
                                 })}
                             </tbody>
                         </table>
-                        {data.length > MAX_LINES && (
-                            <div className="fraco" style={{ padding: 12, textAlign: 'center' }}>
-                                {`A mostrar ${MAX_LINES} de ${data.length}. Procure pelo nome ou código para ver os outros.`}
-                            </div>
-                        )}
+                        <ShowMore shown={Math.min(shown, data.length)} total={data.length} more={() => setShown((n) => n + PAGE_LINES)} />
                     </div>
                 )}
             </div>
