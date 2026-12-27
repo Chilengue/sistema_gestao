@@ -152,7 +152,16 @@ function AbaColors() {
                     <button className="bt" onClick={restore}>
                         <RotateCcw size={15} />
                         Cores de origem (
-                        {type === 'farmacia' ? 'verde' : type === 'ferragem' ? 'laranja' : type === 'lanchonete' ? 'laranja quente' : type === 'restaurante' ? 'vinho' : 'azul'})
+                        {type === 'farmacia'
+                            ? 'verde'
+                            : type === 'ferragem'
+                              ? 'laranja'
+                              : type === 'lanchonete'
+                                ? 'laranja quente'
+                                : type === 'restaurante'
+                                  ? 'vinho'
+                                  : 'azul'}
+                        )
                     </button>
                     <div className="linha">
                         {changed && (
@@ -260,9 +269,15 @@ function AbaCompany() {
                 Tipo de negócio:{' '}
                 <b>
                     {
-                        ({ farmacia: 'Farmácia', ferragem: 'Ferragem', comercio: 'Comércio', restaurante: 'Restaurante', lanchonete: 'Lanchonete' } as const)[
-                            company.type
-                        ]
+                        (
+                            {
+                                farmacia: 'Farmácia',
+                                ferragem: 'Ferragem',
+                                comercio: 'Comércio',
+                                restaurante: 'Restaurante',
+                                lanchonete: 'Lanchonete',
+                            } as const
+                        )[company.type]
                     }
                 </b>{' '}
                 · Plano: <b>{company.plan}</b> · Licença:{' '}
@@ -539,7 +554,7 @@ const SALE_EXAMPLE = (type: string) => ({
 });
 
 function AbaReceipt() {
-    const { company, set, terms } = useSession();
+    const { company, set, terms, type } = useSession();
     const alert_listeners = useWarning();
     const showError = useError();
     const [r, setR] = useState(company.config.receipt);
@@ -840,7 +855,14 @@ function AbaReceipt() {
                         label="Mostrar o ícone de cada produto"
                         help="Usa o ícone do produto ou, se não tiver, o da categoria"
                     />
-                    <Toggle checked={r.auto_print} change={(v) => change('auto_print', v)} label="Imprimir logo que a venda é confirmada" />
+                    {(type === 'restaurante' || type === 'lanchonete') && (
+                        <Toggle
+                            checked={r.auto_print}
+                            change={(v) => change('auto_print', v)}
+                            label="Imprimir o talão da cozinha logo que o pedido é enviado"
+                            help="O recibo do cliente só é impresso quando carregar em «Imprimir recibo»"
+                        />
+                    )}
                     <div className="linha entre">
                         <button className="bt" onClick={() => printHtml(html)}>
                             <Printer size={16} />

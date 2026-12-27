@@ -17,7 +17,7 @@ export interface ConfigReceipt {
     iva: number; // taxa (%)
     vat_mode: 'incluido' | 'acrescido'; // incluido = os preços já têm IVA; acrescido = o IVA soma-se ao total
     copies: number;
-    auto_print: boolean; // abrir a impressão logo após a venda
+    auto_print: boolean; // restaurante: imprimir o talão da cozinha ao enviar o pedido (o recibo nunca sai sozinho)
     // dados que aparecem no cabeçalho do recibo, da VD e da cotação
     icon: string; // logótipo: emoji (🚗 🔧 💊…) ou foto "img:<id>"
     designation: string; // forma jurídica: "Sociedade Unipessoal, Lda"

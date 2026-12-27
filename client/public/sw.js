@@ -3,7 +3,7 @@
 //   · os dados (/api/…) vêm SEMPRE do servidor e nunca ficam guardados (dados de empresas diferentes no mesmo aparelho);
 //   · as notificações do sistema (stock esgotado) abrem a página certa ao tocar.
 // Ao mudar este ficheiro, aumente a VERSAO para os aparelhos receberem a nova interface.
-const VERSAO = 'gestao-v6';   // v6: imagens dos produtos, contabilidade e baixar ficheiros
+const VERSAO = 'gestao-v7';   // v7: o recibo só é impresso quando se pede
 const BASE = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/icone-512.png'];
 
 self.addEventListener('install', (e) => {

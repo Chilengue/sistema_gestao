@@ -832,7 +832,10 @@ export const enPages: Record<string, string> = {
     'Original + duplicado': 'Original + duplicate',
     'Mostrar o ícone de cada produto': "Show each product's icon",
     'Usa o ícone do produto ou, se não tiver, o da categoria': "Uses the product's icon or, if it has none, the category's",
-    'Imprimir logo que a venda é confirmada': 'Print as soon as the sale is confirmed',
+    'Imprimir o talão da cozinha logo que o pedido é enviado': 'Print the kitchen ticket as soon as the order is sent',
+    'O recibo do cliente só é impresso quando carregar em «Imprimir recibo»':
+        'The customer receipt is only printed when you press “Print receipt”',
+    'Deseja imprimir o recibo?': 'Do you want to print the receipt?',
     'Imprimir teste': 'Print test',
     'Pré-visualização': 'Preview',
     'Pré-visualização do recibo': 'Receipt preview',

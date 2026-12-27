@@ -29,10 +29,11 @@ import { Alert, Field, Entry, Modal, SearchBox, Segments, ShowMore } from '@/sha
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData } from '@/shared/hooks';
 import { calculateIva, available, line, packPrice, hasPack, type Mode, type Product } from '@/shared/utils/prices';
-import { printQuote, printReceipt, printSimulation, TYPES_PURCHASE } from '@/shared/utils/print';
+import { printQuote, printSimulation, TYPES_PURCHASE } from '@/shared/utils/print';
 import { money, METHODS, qty, qtyUnit, date, phonePretty, todayIso, todayMoreIso, now } from '@/shared/utils/formatting';
 import { FormCustomer, type Customer } from '@/pages/management/Customers';
 import { isPhoto, Icon, IconZoomable } from '@/shared/components/Icons';
+import { SaleDone } from '@/shared/components/SaleDone';
 import { productIcon } from '@/shared/utils/product-icon';
 
 /** Cartões desenhados de cada vez: com milhares de produtos o ecrã ficava lento. Ao deslizar aparecem os seguintes. */
@@ -306,7 +307,6 @@ export default function Sell() {
         }
         setPay(false);
         setCompleted(v);
-        if (company.config.receipt.auto_print) printReceipt(v, company);
         clear();
         if (!v.offline) reload();
         window.dispatchEvent(new Event('dados-mudaram'));
@@ -794,41 +794,7 @@ export default function Sell() {
                     </div>
                 </Modal>
             )}
-            {completed && (
-                <Modal
-                    title="Venda concluída"
-                    size="estreito"
-                    close={() => setCompleted(null)}
-                    rodape={
-                        <>
-                            <button className="bt" onClick={() => printReceipt(completed, company)}>
-                                <Printer size={16} />
-                                Imprimir recibo
-                            </button>
-                            <button className="bt pri" autoFocus onClick={() => setCompleted(null)}>
-                                Nova venda
-                            </button>
-                        </>
-                    }
-                >
-                    <div className="pilha" style={{ alignItems: 'center', textAlign: 'center' }}>
-                        <CheckCircle2 size={44} color="var(--ok)" />
-                        <div>
-                            <b>Venda nº {completed.number}</b> · {money(completed.total)}
-                        </div>
-                        {completed.change_due > 0 && (
-                            <div className="troco" style={{ width: '100%' }}>
-                                Dê de troco ao cliente<b className="num">{money(completed.change_due)}</b>
-                            </div>
-                        )}
-                        {completed.credit_due_date && (
-                            <div className="alerta aviso" style={{ width: '100%' }}>
-                                Crédito a pagar até {date(completed.credit_due_date)}
-                            </div>
-                        )}
-                    </div>
-                </Modal>
-            )}
+            {completed && <SaleDone sale={completed} close={() => setCompleted(null)} />}
         </div>
     );
 }

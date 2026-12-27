@@ -22,7 +22,8 @@ import { useSession } from '@/shared/contexts/SessionContext';
 import { Alert, Header, Field, Entry, Modal, SearchBox, Segments, Empty } from '@/shared/components/ui';
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData } from '@/shared/hooks';
-import { printHtml, printReceipt } from '@/shared/utils/print';
+import { printHtml } from '@/shared/utils/print';
+import { SaleDone } from '@/shared/components/SaleDone';
 import { money, STATUSES_ORDER, todayIso, qty, phonePretty, TYPES_ORDER } from '@/shared/utils/formatting';
 import { OpenCashRegisterQuick, PaySale, type Payment } from '@/pages/counter/Sell';
 import type { Product } from '@/shared/utils/prices';
@@ -634,7 +635,6 @@ export function ChargeOrder({ order, close, done }: { order: Order; close: () =>
                 payments: payments.map((p) => ({ method: p.method, value: Number(p.value.replace(',', '.')) })),
             });
             setSale(v);
-            if (company.config.receipt.auto_print) printReceipt(v, company);
             window.dispatchEvent(new Event('dados-mudaram'));
         } catch (e) {
             if (e instanceof ErrorApi && e.fields.cash_register === 'fechado') setCashRegister(() => () => confirm(payments));
@@ -642,37 +642,7 @@ export function ChargeOrder({ order, close, done }: { order: Order; close: () =>
         }
     };
 
-    if (sale)
-        return (
-            <Modal
-                title={`Pedido nº ${order.number} cobrado`}
-                size="estreito"
-                close={done}
-                rodape={
-                    <>
-                        <button className="bt" onClick={() => printReceipt(sale, company)}>
-                            <Printer size={16} />
-                            Imprimir recibo
-                        </button>
-                        <button className="bt pri" autoFocus onClick={done}>
-                            Fechar
-                        </button>
-                    </>
-                }
-            >
-                <div className="pilha" style={{ alignItems: 'center', textAlign: 'center' }}>
-                    <CheckCircle2 size={44} color="var(--ok)" />
-                    <div>
-                        Venda nº <b>{sale.number}</b> · {money(sale.total)}
-                    </div>
-                    {sale.change_due > 0 && (
-                        <div className="troco" style={{ width: '100%' }}>
-                            Dê de troco<b className="num">{money(sale.change_due)}</b>
-                        </div>
-                    )}
-                </div>
-            </Modal>
-        );
+    if (sale) return <SaleDone sale={sale} title={`Pedido nº ${order.number} cobrado`} next="Fechar" close={done} />;
     return (
         <>
             {!cash_register && (

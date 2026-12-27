@@ -9,7 +9,8 @@ import { Alert, Header, Loading, Entry, Field, Toggle, Modal, Empty } from '@/sh
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData } from '@/shared/hooks';
 import { linkWhatsApp } from '@/shared/components/Notifications';
-import { printReceipt, printReservation } from '@/shared/utils/print';
+import { printReservation } from '@/shared/utils/print';
+import { SaleDone } from '@/shared/components/SaleDone';
 import { date, money, METHODS, qty, phonePretty } from '@/shared/utils/formatting';
 
 const STATUSES: Record<string, [string, string]> = {
@@ -106,6 +107,7 @@ function DetailReservation({ id, close, changed }: { id: number; close: () => vo
     const showError = useError();
     const { data: r, reload } = useData<any>(() => api.get(`/reservations/${id}`), [id]);
     const [pick_up, setPickUp] = useState(false);
+    const [sale, setSale] = useState<any>(null);
     const [cancel, setCancel] = useState(false);
     const [giveBackDeposit, setGiveBackDeposit] = useState(false);
     const msg =
@@ -207,10 +209,11 @@ function DetailReservation({ id, close, changed }: { id: number; close: () => vo
                         reload();
                         changed();
                         alert_listeners('Reserva levantada e venda registada.');
-                        printReceipt(v, company);
+                        setSale(v);
                     }}
                 />
             )}
+            {sale && <SaleDone sale={sale} next="Fechar" close={() => setSale(null)} />}
             {cancel && (
                 <Modal
                     title="Cancelar reserva"
