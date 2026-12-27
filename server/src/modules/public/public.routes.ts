@@ -15,6 +15,7 @@ import { env, secureCookie } from '../../config/env';
 import { withCompany, withPlatform, query, um } from '../../db/connection';
 import { ErrorApp, conflict, notFound } from '../../shared/errors';
 import { wrapResponse } from '../../middleware/tenant';
+import { isFood } from '../../middleware/auth';
 import { idParam, validateBody } from '../../middleware/validate';
 import { email, namePerson, password, phoneRequired, text } from '../../shared/utils/validation';
 import { clearFailures, registerFailure, checkBlock } from '../../shared/utils/attempts';
@@ -73,7 +74,7 @@ async function companyBySlug(slug: string): Promise<CompanyPublic> {
         um<any>(`SELECT id, name, type, phone, address, colors, config, active, plan, license_until FROM companies WHERE slug = $1`, [k]),
     );
     let pub: CompanyPublic | null = null;
-    if (e && e.type === 'restaurante') {
+    if (e && isFood(e.type)) {
         if (!e.active)
             throw new ErrorApp(StatusCodes.SERVICE_UNAVAILABLE, 'Este restaurante não está a aceitar pedidos online de momento.');
         const lic = calculateLicense(e.plan, e.license_until, (await configPlatform()).licencas);
@@ -85,7 +86,7 @@ async function companyBySlug(slug: string): Promise<CompanyPublic> {
             type: e.type,
             phone: e.phone,
             address: e.address,
-            colors: e.colors || DEFAULT_COLORS.restaurante,
+            colors: e.colors || DEFAULT_COLORS[e.type as 'restaurante' | 'lanchonete'],
             config: configFull(e.config),
         };
     }

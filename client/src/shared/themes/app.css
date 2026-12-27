@@ -131,8 +131,12 @@ h3 {
 .g4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.g5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 @media (max-width: 1100px) {
-    .g4 {
+    .g4,
+    .g5 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .g3 {
@@ -142,7 +146,8 @@ h3 {
 @media (max-width: 700px) {
     .g2,
     .g3,
-    .g4 {
+    .g4,
+    .g5 {
         grid-template-columns: 1fr;
     }
 }
@@ -1132,6 +1137,10 @@ table.tabela {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
 }
+/* número ímpar de tipos (5): o último ocupa a linha toda */
+.escolha-tipo button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
 .escolha-tipo button {
     text-align: left;
     padding: 16px;
@@ -1233,6 +1242,9 @@ table.tabela {
     overflow-y: auto;
     padding: 2px;
     align-content: start;
+    /* cada linha tem a altura do seu conteúdo: sem isto, com muitos produtos e altura limitada (telemóvel, tablet),
+       as linhas encolhiam até desaparecer porque os cartões têm overflow: hidden */
+    grid-auto-rows: max-content;
     min-height: 0;
 }
 .cp {
@@ -3422,4 +3434,96 @@ body.sem-deslizar {
     border-radius: var(--raio);
     background: var(--sup2);
     border: 1px solid var(--borda);
+}
+
+/* ---------------------------------------------------------------- baixar (Excel | PDF | CSV) */
+.baixar {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--borda2);
+    border-radius: var(--raio-p);
+    background: var(--sup);
+    overflow: hidden;
+    font-size: 13px;
+}
+.baixar > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    color: var(--texto2);
+    white-space: nowrap;
+}
+.baixar button {
+    border: 0;
+    border-left: 1px solid var(--borda);
+    background: none;
+    padding: 7px 11px;
+    min-width: 46px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.baixar button:hover:not(:disabled) {
+    background: var(--pri-suave);
+    color: var(--pri);
+}
+.baixar button:focus-visible {
+    outline: 2px solid var(--pri);
+    outline-offset: -2px;
+}
+.baixar button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ---------------------------------------------------------------- relatórios e contabilidade */
+.rel-grade {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+.contab-grade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+.contas > div {
+    display: flex;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--borda);
+}
+.contas > div > span:first-child {
+    flex: 1;
+    min-width: 0;
+}
+.contas .fraco {
+    width: 56px;
+    text-align: right;
+}
+.contas .forte {
+    font-weight: 700;
+}
+.contab-mapa {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--borda);
+}
+.contab-mapa:last-child {
+    border-bottom: 0;
+}
+.contab-mapa > div:first-child {
+    flex: 1 1 280px;
+}
+@media (max-width: 900px) {
+    .rel-grade,
+    .contab-grade {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

@@ -25,7 +25,7 @@ import { Alert, Empty, Entry, Header, Loading, Segments } from '@/shared/compone
 import { useData } from '@/shared/hooks';
 import { localeCurrent, t } from '@/shared/i18n';
 import { exportDataCsv, formattingCell, type Rel } from '@/shared/utils/print';
-import { date, money, monthShort, qtyUnit, todayIso, todayMoreIso } from '@/shared/utils/formatting';
+import { isFood, date, money, monthShort, qtyUnit, todayIso, todayMoreIso } from '@/shared/utils/formatting';
 
 type Metric = 'total' | 'quantity' | 'profit' | 'times';
 type Tab = 'sold' | 'low' | 'never' | 'idle' | 'rising' | 'falling';
@@ -80,7 +80,7 @@ const isRight = (type: string) => ['money', 'qty', 'whole', 'pct'].includes(type
 
 export default function Analysis() {
     const { type, s: session } = useSession();
-    const restaurant = type === 'restaurante';
+    const restaurant = isFood(type);
     const blocked = session.license.status === 'at_overdue';
     const [period, setPeriod] = useState<Period>('30');
     const [[from, until], setRange] = useState(() => range('30'));

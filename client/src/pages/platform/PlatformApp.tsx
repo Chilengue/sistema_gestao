@@ -19,6 +19,7 @@ import {
     Settings2,
     ShieldCheck,
     Store,
+    Hamburger,
     Trash2,
     UserCog,
     UtensilsCrossed,
@@ -40,6 +41,7 @@ const TYPES: Record<string, { name: string; Icon: typeof Pill; color: string }> 
     ferragem: { name: 'Ferragem', Icon: Hammer, color: '#c2410c' },
     comercio: { name: 'Comércio', Icon: Store, color: '#2563eb' },
     restaurante: { name: 'Restaurante', Icon: UtensilsCrossed, color: '#be123c' },
+    lanchonete: { name: 'Lanchonete', Icon: Hamburger, color: '#ea580c' },
 };
 const PLANS: Record<string, string> = {
     teste: 'Período grátis',
@@ -288,8 +290,8 @@ function Overview() {
                     <b>{t.support_open_ones}</b>
                 </div>
             </div>
-            <div className="grade g4">
-                {(['farmacia', 'ferragem', 'comercio', 'restaurante'] as const).map((k) => {
+            <div className="grade g5">
+                {(['farmacia', 'ferragem', 'comercio', 'restaurante', 'lanchonete'] as const).map((k) => {
                     const T = TYPES[k];
                     const n =
                         (
@@ -298,6 +300,7 @@ function Overview() {
                                 ferragem: t.hardware_stores,
                                 comercio: t.retail_stores,
                                 restaurante: t.restaurants,
+                                lanchonete: t.snack_bars,
                             } as Record<string, number>
                         )[k] ?? 0;
                     return (

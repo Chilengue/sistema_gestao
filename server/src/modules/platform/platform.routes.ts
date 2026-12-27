@@ -157,6 +157,7 @@ r.get(
                 COUNT(*) FILTER (WHERE type = 'ferragem') AS hardware_stores,
                 COUNT(*) FILTER (WHERE type = 'comercio') AS retail_stores,
                 COUNT(*) FILTER (WHERE type = 'restaurante') AS restaurants,
+                COUNT(*) FILTER (WHERE type = 'lanchonete') AS snack_bars,
                 (SELECT COUNT(*) FROM users WHERE active) AS users,
                 (SELECT COUNT(*) FROM license_payments WHERE status = 'pendente') AS payments_pending,
                 (SELECT COALESCE(SUM(value),0) FROM license_payments WHERE status = 'confirmado' AND decided_at >= date_trunc('month', now())) AS prescription_month,

@@ -7,10 +7,12 @@ import { Alert, Header, Field, Loading, Entry, Choice, Toggle, Modal, SearchBox,
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData, useForm } from '@/shared/hooks';
 import { packPrice, hasPack, type Product } from '@/shared/utils/prices';
-import { date, money, qty } from '@/shared/utils/formatting';
+import { date, isFood, money, qty } from '@/shared/utils/formatting';
 import { R, validate } from '@/shared/utils/validation';
 import { EntryStock } from './Stock';
 import { ImportProducts } from './ImportProducts';
+import Download from '@/shared/components/Download';
+import { productsReport } from '@/shared/utils/products-report';
 import { ChooseIcon, IconZoomable } from '@/shared/components/Icons';
 
 /** Linhas desenhadas de uma vez (a pesquisa procura em todos os produtos). */
@@ -52,7 +54,7 @@ export default function Products() {
             showError(e);
         }
     };
-    const rest = type === 'restaurante';
+    const rest = isFood(type);
 
     return (
         <>
@@ -68,9 +70,11 @@ export default function Products() {
                             : 'Venda à unidade, caixa ou fardo, com preço de grosso.'
                 }
             >
+                {/* baixa o que está na lista: tudo, ou só o que a pesquisa e os filtros mostram */}
+                <Download disabled={!data?.length} load={() => productsReport(data || [], type, terms.products)} />
                 <button className="bt" onClick={() => setExcel(true)}>
                     <FileSpreadsheet size={16} />
-                    Excel
+                    Carregar por Excel
                 </button>
                 <button className="bt pri" onClick={() => setEdit('novo')}>
                     <Plus size={16} />
@@ -109,7 +113,7 @@ export default function Products() {
                                     <th className="direita">Preço</th>
                                     <th className="direita">Stock</th>
                                     {type === 'farmacia' && <th>Próx. validade</th>}
-                                    {type !== 'farmacia' && type !== 'restaurante' && <th>Local</th>}
+                                    {type !== 'farmacia' && !isFood(type) && <th>Local</th>}
                                     <th className="direita">Custo médio</th>
                                     <th />
                                 </tr>
@@ -207,7 +211,7 @@ export default function Products() {
                                                     )}
                                                 </td>
                                             )}
-                                            {type !== 'farmacia' && type !== 'restaurante' && <td>{p.location || '—'}</td>}
+                                            {type !== 'farmacia' && !isFood(type) && <td>{p.location || '—'}</td>}
                                             <td className="direita num">{money(p.cost_price)}</td>
                                             <td className="direita">
                                                 <div className="linha" style={{ gap: 4, justifyContent: 'flex-end' }}>
@@ -388,7 +392,7 @@ function FormProduct({
         barcode: product?.barcode || '',
         category_id: product?.category_id ? String(product.category_id) : '',
         supplier_id: product?.supplier_id ? String(product.supplier_id) : '',
-        unidade: product?.unidade || (type === 'farmacia' ? 'comprimido' : type === 'restaurante' ? 'prato' : 'un'),
+        unidade: product?.unidade || (type === 'farmacia' ? 'comprimido' : isFood(type) ? 'prato' : 'un'),
         allow_fraction: product?.allow_fraction ?? false,
         icon: product?.icon || '',
         description: product?.description || '',
@@ -401,7 +405,7 @@ function FormProduct({
         wholesale_price: n(product?.wholesale_price),
         wholesale_qty: n(product?.wholesale_qty),
         min_stock: n(product?.min_stock),
-        track_stock: product?.track_stock ?? type !== 'restaurante',
+        track_stock: product?.track_stock ?? !isFood(type),
         active_ingredient: product?.active_ingredient || '',
         dosage: product?.dosage || '',
         method: product?.method || '',
@@ -493,7 +497,7 @@ function FormProduct({
                         <ChooseIcon value={v.icon} change={(x) => f.change('icon', x)} size={58} />
                     </div>
                     <Field
-                        label={type === 'restaurante' ? 'Descrição (aparece no cardápio do cliente)' : 'Descrição (opcional)'}
+                        label={isFood(type) ? 'Descrição (aparece no cardápio do cliente)' : 'Descrição (opcional)'}
                         className="cresce"
                         erro={f.errors.description}
                     >
@@ -503,10 +507,10 @@ function FormProduct({
                             maxLength={300}
                             value={v.description}
                             onChange={(e) => f.change('description', e.target.value)}
-                            placeholder={type === 'restaurante' ? 'Ex.: Meio frango grelhado com batata frita e salada' : ''}
+                            placeholder={isFood(type) ? 'Ex.: Meio frango grelhado com batata frita e salada' : ''}
                         />
                     </Field>
-                    {type === 'restaurante' && (
+                    {isFood(type) && (
                         <div style={{ paddingTop: 22 }}>
                             <Toggle checked={!v.available} change={(x) => f.change('available', !x)} label="Esgotado hoje" />
                         </div>
@@ -523,7 +527,7 @@ function FormProduct({
                                     ? 'Ex.: Paracetamol 500mg'
                                     : type === 'ferragem'
                                       ? 'Ex.: Cimento Portland 42.5'
-                                      : type === 'restaurante'
+                                      : isFood(type)
                                         ? 'Ex.: Frango grelhado'
                                         : 'Ex.: Óleo alimentar 1L'
                             }
@@ -675,7 +679,7 @@ function FormProduct({
                         />
                     </Field>
                     <span />
-                    {type !== 'farmacia' && type !== 'restaurante' && (
+                    {type !== 'farmacia' && !isFood(type) && (
                         <>
                             <Field label="Preço de grosso" erro={f.errors.wholesale_price} help={`Por ${v.unidade}`}>
                                 <Entry
@@ -702,7 +706,7 @@ function FormProduct({
                             checked={v.track_stock}
                             change={(x) => f.change('track_stock', x)}
                             label="Controlar stock"
-                            help={type === 'restaurante' ? 'Bebidas e produtos comprados: sim. Pratos feitos na cozinha: não.' : undefined}
+                            help={isFood(type) ? 'Bebidas e produtos comprados: sim. Pratos feitos na cozinha: não.' : undefined}
                         />
                     </div>
                     {type === 'farmacia' && (

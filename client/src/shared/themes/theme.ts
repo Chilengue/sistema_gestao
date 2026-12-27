@@ -175,4 +175,5 @@ export const PALETTES: { name: string; colors: Colors }[] = [
     { name: 'Azul aço', colors: { primary: '#2563eb', menu: '#111827', highlight: '#f97316', background: '#f4f6f9' } },
     { name: 'Roxo', colors: { primary: '#7c3aed', menu: '#1e1b4b', highlight: '#ec4899', background: '#f7f5fc' } },
     { name: 'Claro', colors: { primary: '#0f766e', menu: '#ffffff', highlight: '#e11d48', background: '#f6f7f8' } },
+    { name: 'Laranja quente (lanchonete)', colors: { primary: '#ea580c', menu: '#1c0f06', highlight: '#facc15', background: '#fdf8f3' } },
 ];

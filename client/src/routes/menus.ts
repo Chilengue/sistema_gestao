@@ -3,6 +3,7 @@
 import {
     BarChart3,
     Boxes,
+    Calculator,
     CalendarClock,
     ClipboardList,
     FileText,
@@ -38,22 +39,25 @@ export interface ItemMenu {
 const ALL: Role[] = ['admin', 'gerente', 'operador'];
 const MANAGEMENT: Role[] = ['admin', 'gerente'];
 
-/** Restaurante: Pedidos e Cozinha no lugar de Orçamentos/Reservas; o "Cardápio" é a lista de pratos e bebidas. */
-function menuRestaurant(role: Role): ItemMenu[] {
+/** Restaurante e lanchonete (com nomes mais curtos): Pedidos e Cozinha no lugar de Orçamentos/Reservas; o "Cardápio" é a lista de pratos e bebidas. */
+function menuRestaurant(role: Role, snack = false): ItemMenu[] {
+    const room = snack ? 'Balcão' : 'Sala e balcão';
+    const menu = snack ? 'Menu' : 'Cardápio';
     const items: ItemMenu[] = [
         { route: '/', name: 'Início', icon: LayoutDashboard, group: '', roles: ALL },
-        { route: '/orders', name: 'Pedidos', icon: ClipboardCheck, group: 'Sala e balcão', roles: ALL },
-        { route: '/kitchen', name: 'Cozinha', icon: ChefHat, group: 'Sala e balcão', roles: ALL },
-        { route: '/sell', name: 'Venda rápida', icon: ShoppingCart, group: 'Sala e balcão', roles: ALL },
-        { route: '/cash-register', name: 'Caixa', icon: Wallet, group: 'Sala e balcão', roles: ALL },
-        { route: '/sales', name: 'Vendas feitas', icon: Receipt, group: 'Sala e balcão', roles: ALL },
-        { route: '/daily-menu', name: 'Menu do dia', icon: Star, group: 'Cardápio', roles: ALL },
-        { route: '/products', name: 'Cardápio', icon: UtensilsCrossed, group: 'Cardápio', roles: MANAGEMENT },
-        { route: '/stock', name: 'Stock', icon: Boxes, group: 'Cardápio', roles: MANAGEMENT },
-        { route: '/purchases', name: 'Compras', icon: ClipboardList, group: 'Cardápio', roles: MANAGEMENT },
-        { route: '/suppliers', name: 'Fornecedores', icon: Truck, group: 'Cardápio', roles: MANAGEMENT },
+        { route: '/orders', name: 'Pedidos', icon: ClipboardCheck, group: room, roles: ALL },
+        { route: '/kitchen', name: 'Cozinha', icon: ChefHat, group: room, roles: ALL },
+        { route: '/sell', name: snack ? 'Vender' : 'Venda rápida', icon: ShoppingCart, group: room, roles: ALL },
+        { route: '/cash-register', name: 'Caixa', icon: Wallet, group: room, roles: ALL },
+        { route: '/sales', name: 'Vendas feitas', icon: Receipt, group: room, roles: ALL },
+        { route: '/daily-menu', name: 'Menu do dia', icon: Star, group: menu, roles: ALL },
+        { route: '/products', name: menu, icon: UtensilsCrossed, group: menu, roles: MANAGEMENT },
+        { route: '/stock', name: 'Stock', icon: Boxes, group: menu, roles: MANAGEMENT },
+        { route: '/purchases', name: 'Compras', icon: ClipboardList, group: menu, roles: MANAGEMENT },
+        { route: '/suppliers', name: 'Fornecedores', icon: Truck, group: menu, roles: MANAGEMENT },
         { route: '/customers', name: 'Clientes', icon: Users, group: 'Gestão', roles: ALL },
         { route: '/finance', name: 'Financeiro', icon: Landmark, group: 'Gestão', roles: ALL },
+        { route: '/accounting', name: 'Contabilidade', icon: Calculator, group: 'Gestão', roles: MANAGEMENT },
         { route: '/analysis', name: 'Análise', icon: TrendingUp, group: 'Gestão', roles: MANAGEMENT },
         { route: '/reports', name: 'Relatórios', icon: BarChart3, group: 'Gestão', roles: ALL },
         { route: '/settings', name: 'Configurações', icon: Settings, group: 'Gestão', roles: ['admin'] },
@@ -64,6 +68,7 @@ function menuRestaurant(role: Role): ItemMenu[] {
 
 export function menuFrom(type: Type, role: Role): ItemMenu[] {
     if (type === 'restaurante') return menuRestaurant(role);
+    if (type === 'lanchonete') return menuRestaurant(role, true);
     const pharm = type === 'farmacia';
     const items: (ItemMenu | false)[] = [
         { route: '/', name: 'Início', icon: LayoutDashboard, group: '', roles: ALL },
@@ -85,6 +90,7 @@ export function menuFrom(type: Type, role: Role): ItemMenu[] {
         { route: '/suppliers', name: 'Fornecedores', icon: Truck, group: 'Armazém', roles: MANAGEMENT },
         { route: '/customers', name: 'Clientes', icon: Users, group: 'Gestão', roles: ALL },
         { route: '/finance', name: 'Financeiro', icon: Landmark, group: 'Gestão', roles: ALL },
+        { route: '/accounting', name: 'Contabilidade', icon: Calculator, group: 'Gestão', roles: MANAGEMENT },
         { route: '/analysis', name: 'Análise', icon: TrendingUp, group: 'Gestão', roles: MANAGEMENT },
         { route: '/reports', name: 'Relatórios', icon: BarChart3, group: 'Gestão', roles: ALL },
         { route: '/settings', name: 'Configurações', icon: Settings, group: 'Gestão', roles: ['admin'] },

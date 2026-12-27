@@ -1,13 +1,14 @@
 // pages/gestao/Relatorios.tsx — relatórios com período, gráfico, tabela, impressão A4 / PDF e exportação CSV (Excel).
 import { useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { api, qs } from '@/shared/services/api';
 import { useSession } from '@/shared/contexts/SessionContext';
 import BlockedFeature from '@/shared/components/BlockedFeature';
+import Download from '@/shared/components/Download';
 import { BarsH } from '@/shared/components/Charts';
 import { Header, Loading, Entry, Empty } from '@/shared/components/ui';
 import { useData } from '@/shared/hooks';
-import { exportDataCsv, formattingCell, printReport, type Rel } from '@/shared/utils/print';
+import { formattingCell, printReport, type Rel } from '@/shared/utils/print';
 import { todayIso } from '@/shared/utils/formatting';
 
 export default function Reports() {
@@ -29,11 +30,8 @@ export default function Reports() {
 
     return (
         <>
-            <Header
-                title="Relatórios"
-                sub="Escolha o relatório e o período. Pode imprimir em A4 (ou guardar em PDF) e exportar para Excel."
-            />
-            <div className="grade" style={{ gridTemplateColumns: '240px minmax(0, 1fr)', alignItems: 'start' }}>
+            <Header title="Relatórios" sub="Escolha o relatório e o período. Pode imprimir em A4 ou baixar em Excel, PDF e CSV." />
+            <div className="rel-grade">
                 <div className="cartao" style={{ padding: 10 }}>
                     {groups.map((g) => (
                         <div key={g} style={{ marginBottom: 8 }}>
@@ -71,13 +69,10 @@ export default function Reports() {
                                         />
                                     </>
                                 )}
-                                <button className="bt" disabled={!rel?.lines?.length} onClick={() => rel && exportDataCsv(rel)}>
-                                    <Download size={16} />
-                                    Excel (CSV)
-                                </button>
+                                <Download disabled={!rel?.lines?.length} load={() => rel!} />
                                 <button className="bt pri" disabled={!rel} onClick={() => rel && printReport(rel, company)}>
                                     <Printer size={16} />
-                                    Imprimir / PDF
+                                    Imprimir
                                 </button>
                             </div>
                         </div>
@@ -131,7 +126,7 @@ export default function Reports() {
                                     </thead>
                                     <tbody>
                                         {rel.lines.map((l: any, i: number) => (
-                                            <tr key={i}>
+                                            <tr key={i} style={l.bold ? { fontWeight: 700 } : undefined}>
                                                 {rel.columns.map((c) => (
                                                     <td key={c.k} className={`${right(c.type) ? 'direita num' : ''}`}>
                                                         {formattingCell(l[c.k], c.type)}

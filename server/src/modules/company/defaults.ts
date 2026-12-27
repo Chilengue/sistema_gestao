@@ -57,6 +57,7 @@ export const DEFAULT_COLORS: Record<CompanyType, Colors> = {
     ferragem: { primary: '#c2410c', menu: '#1c1917', highlight: '#f59e0b', background: '#f5f5f4' },
     comercio: { primary: '#2563eb', menu: '#0f172a', highlight: '#f97316', background: '#f4f6fa' },
     restaurante: { primary: '#be123c', menu: '#1f0b10', highlight: '#f59e0b', background: '#faf6f5' },
+    lanchonete: { primary: '#ea580c', menu: '#1c0f06', highlight: '#facc15', background: '#fdf8f3' },
 };
 
 export const DEFAULT_RECEIPT: ConfigReceipt = {
@@ -176,12 +177,23 @@ export const DEFAULT_CATEGORIES: Record<CompanyType, [string, string][]> = {
         ['Bebidas', '#2563eb'],
         ['Cafetaria', '#78350f'],
     ],
+    lanchonete: [
+        ['Hambúrgueres', '#ea580c'],
+        ['Sandes e tostas', '#ca8a04'],
+        ['Pizzas', '#dc2626'],
+        ['Frango e batatas', '#b45309'],
+        ['Menus', '#7c3aed'],
+        ['Bebidas', '#2563eb'],
+        ['Sumos e batidos', '#16a34a'],
+        ['Cafetaria', '#78350f'],
+        ['Doces', '#db2777'],
+    ],
 };
 
 /** Ícone de cada categoria por omissão (todos os ramos). */
 export const CATEGORY_ICONS: Record<string, string> = {
     // restaurante
-    Entries: '🥗',
+    Entradas: '🥗',
     'Pratos principais': '🍛',
     Grelhados: '🍗',
     Mariscos: '🦐',
@@ -189,6 +201,14 @@ export const CATEGORY_ICONS: Record<string, string> = {
     Sobremesas: '🍰',
     Bebidas: '🥤',
     Cafetaria: '☕',
+    // lanchonete
+    Hambúrgueres: '🍔',
+    'Sandes e tostas': '🥪',
+    Pizzas: '🍕',
+    'Frango e batatas': '🍗',
+    Menus: '🍱',
+    'Sumos e batidos': '🧃',
+    Doces: '🍩',
     // farmácia
     'Analgésicos e antipiréticos': '💊',
     Antibióticos: '🧪',
@@ -233,6 +253,10 @@ export const UNITS: Record<CompanyType, { base: string[]; packs: string[] }> = {
     },
     restaurante: {
         base: ['prato', 'dose', 'meia dose', 'un', 'copo', 'garrafa', 'lata', 'chávena', 'fatia'],
+        packs: ['grade', 'caixa', 'fardo'],
+    },
+    lanchonete: {
+        base: ['un', 'menu', 'dose', 'fatia', 'copo', 'garrafa', 'lata', 'chávena'],
         packs: ['grade', 'caixa', 'fardo'],
     },
 };

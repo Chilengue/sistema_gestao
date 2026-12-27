@@ -2,7 +2,7 @@
 // e conta do utilizador. O painel da plataforma vive em /plataforma e a página dos clientes do restaurante em /r/….
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { caminhoNewOne } from '@/routes/legacy-routes';
-import { Hammer, LifeBuoy, Pill, Store, UtensilsCrossed } from 'lucide-react';
+import { Hamburger, Hammer, LifeBuoy, Pill, Store, UtensilsCrossed } from 'lucide-react';
 import { useSession } from '@/shared/contexts/SessionContext';
 import { menuFrom } from '@/routes/menus';
 import RoutesCompany from '@/routes';
@@ -20,8 +20,8 @@ import LicenseBanner from '@/shared/components/LicenseBanner';
 import PlatformApp from '@/pages/platform/PlatformApp';
 import CustomerPortal from '@/pages/public/CustomerPortal';
 
-const ICON = { farmacia: Pill, ferragem: Hammer, comercio: Store, restaurante: UtensilsCrossed };
-const SUB = { farmacia: 'Farmácia', ferragem: 'Ferragem', comercio: 'Comércio', restaurante: 'Restaurante' };
+const ICON = { farmacia: Pill, ferragem: Hammer, comercio: Store, restaurante: UtensilsCrossed, lanchonete: Hamburger };
+const SUB = { farmacia: 'Farmácia', ferragem: 'Ferragem', comercio: 'Comércio', restaurante: 'Restaurante', lanchonete: 'Lanchonete' };
 
 // limpa o zoom próprio de versões antigas (o zoom é o do navegador)
 try {
@@ -50,7 +50,7 @@ function AppCompany() {
     const { company, user } = session;
     const menu = menuFrom(company.type, user.role).map((m) => ({ ...m, name: t(m.name), group: m.group && t(m.group) }));
     const can = (route: string) => menu.some((m) => m.route === route);
-    const main = company.type === 'restaurante' ? '/orders' : '/sell';
+    const main = company.type === 'restaurante' || company.type === 'lanchonete' ? '/orders' : '/sell';
     const groups = [...new Set(menu.map((m) => m.group))].map((g) => ({
         title: g,
         items: menu.filter((m) => m.group === g).map((m) => ({ ...m, highlight: m.route === main })),

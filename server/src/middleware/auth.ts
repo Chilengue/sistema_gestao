@@ -7,7 +7,9 @@ import { env, secureCookie } from '../config/env';
 import { ErrorApp, forbidden } from '../shared/errors';
 
 export type Role = 'admin' | 'gerente' | 'operador';
-export type CompanyType = 'farmacia' | 'ferragem' | 'comercio' | 'restaurante';
+export type CompanyType = 'farmacia' | 'ferragem' | 'comercio' | 'restaurante' | 'lanchonete';
+/** Restaurante e lanchonete partilham pedidos, cozinha e página de pedidos online. */
+export const isFood = (t?: string) => t === 'restaurante' || t === 'lanchonete';
 
 export interface Session {
     uid: number;
@@ -158,6 +160,7 @@ const NAMES: Record<CompanyType, string> = {
     ferragem: 'ferragens',
     comercio: 'lojas comerciais',
     restaurante: 'restaurantes',
+    lanchonete: 'lanchonetes',
 };
 /** Só para alguns tipos de empresa (ex.: lotes e validades só na farmácia). */
 export const requireType =

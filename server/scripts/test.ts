@@ -1515,6 +1515,40 @@ async function main() {
         await withCompany(ePharm, async () => assert.equal((await um('SELECT count(*)::int AS n FROM orders')).n, 0));
     });
 
+    // ================================================================= lanchonete (5.º negócio)
+    console.log('\nLanchonete / takeaway (pedidos ao balcão, cozinha, cobrança)');
+    await check('lanchonete: código LAN, categorias e cores próprias, pedido para levar cobrado', async () => {
+        const lan = new Customer();
+        const r = await lan.post('/auth/register', {
+            company: { name: 'Lanchonete Bom Petisco', type: 'lanchonete', phone: '846660000' },
+            admin: { name: 'Ana Petisco', email: '', password: 'petisco123', confirm: 'petisco123' },
+        });
+        assert.equal(r.status, 201, JSON.stringify(r.data));
+        assert.match(r.data.credentials.user, /^LAN-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+        const me = (await lan.get('/auth/me')).data;
+        assert.equal(me.company.type, 'lanchonete');
+        const cats = (await lan.get('/categories')).data;
+        const burgers = cats.find((c: any) => c.name === 'Hambúrgueres');
+        assert.ok(burgers && burgers.icon === '🍔', JSON.stringify(cats));
+        const pr = await lan.post('/products', {
+            name: 'Hambúrguer',
+            unidade: 'un',
+            sale_price: 250,
+            category_id: burgers.id,
+            track_stock: false,
+        });
+        assert.equal(pr.status, 201, JSON.stringify(pr.data));
+        const o = await lan.post('/restaurant/orders', { type: 'levar', customer_name: 'Zé', items: [{ product_id: pr.data.id, qty: 2 }] });
+        assert.equal(o.status, 201, JSON.stringify(o.data));
+        await lan.post('/cash-register/open', { background: 0 });
+        const v = await lan.post(`/restaurant/orders/${o.data.id}/charge`, { payments: [{ method: 'numerario', value: 500 }] });
+        assert.equal(v.status, 200, JSON.stringify(v.data));
+        assert.equal(v.data.total, 500);
+        assert.equal((await lan.get('/dashboard')).status, 200);
+        assert.equal((await new Customer().get(`/public/${r.data.company.slug}`)).status, 200, 'página de pedidos online');
+        assert.equal((await pharm.get('/restaurant/orders')).status, 403, 'farmácia continua sem pedidos');
+    });
+
     console.log('\nProdutos por Excel e contadores');
     const shop = new Customer();
     let catBefore = 0;
@@ -1781,6 +1815,76 @@ async function main() {
             (await pharm.get('/reports/analysis')).data.lists.never.lines.some((p: any) => p.name === 'Vinho'),
             false,
         );
+    });
+
+    console.log('\nContabilidade');
+    await check('contas certas: IVA, devoluções, custo, quebras, despesas e situação', async () => {
+        const c = new Customer();
+        // os testes acima gastam as 30 entradas permitidas por endereço em 15 minutos: aqui usa-se o endereço IPv6 local
+        base = base.replace('127.0.0.1', '[::1]');
+        const reg = await c.post('/auth/register', {
+            company: { name: 'Loja das Contas', type: 'comercio', phone: '823334466' },
+            admin: { name: 'Rita Contas', email: '', password: 'segredo123', confirm: 'segredo123' },
+        });
+        assert.equal(reg.status, 201, JSON.stringify(reg.data));
+        const done = async (p: Promise<{ status: number; data: any }>) => {
+            const r = await p;
+            assert.ok(r.status < 300, JSON.stringify(r.data));
+            return r.data;
+        };
+        // 116 com 16% de IVA incluído = 100 + 16; custa 60
+        const p = await done(c.post('/products', { name: 'Balde', unidade: 'un', sale_price: 116, cost_price: 60, initial_stock: 20 }));
+        await done(c.post('/cash-register/open', { opening_float: 0 }));
+        const v = await done(
+            c.post('/sales', { items: [{ product_id: p.id, qty: 5 }], with_vat: true, payments: [{ method: 'numerario', value: 600 }] }),
+        );
+        const item = (await done(c.get(`/sales/${v.id}`))).items[0].id;
+        const back = (qty: number, restock: boolean) =>
+            done(
+                c.post(`/sales/${v.id}/returns`, {
+                    items: [{ sale_item_id: item, qty, restock }],
+                    type: 'reembolso',
+                    method: 'numerario',
+                    reason: 'Teste das contas',
+                }),
+            );
+        await back(2, true);
+        await back(1, false); // estragado: o custo não volta
+        await done(c.post('/stock/adjustments', { product_id: p.id, quantity: 16, reason: 'Partiu-se um', perda: true }));
+        const due = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Maputo' }).format(new Date());
+        await done(c.post('/finance/payables', { description: 'Renda', category: 'Renda', value: 50, due_date: due }));
+        await done(c.post('/finance/payables', { description: 'ISPC', category: 'Impostos', value: 10, due_date: due, paga: true }));
+        await done(c.post('/finance/payables', { description: 'Mercadoria', category: 'Fornecedores', value: 500, due_date: due }));
+
+        const rel = async (id: string) => done(c.get(`/reports/${id}?from=${due}&until=${due}`));
+        const value = (r: any, label: string) => r.lines.find((l: any) => l.label === label)?.value;
+        const res = await rel('income-statement');
+        assert.deepEqual(
+            res.lines.map((l: any) => l.value),
+            [580, -348, -32, 200, -180, -60, -40, -50, -90, -10, -100],
+            JSON.stringify(res.lines),
+        );
+        const pos = await rel('financial-position');
+        assert.equal(value(pos, 'Mercadoria em stock (a preço de custo)'), 960);
+        assert.equal(value(pos, 'Diferença (sem contar caixa e banco)'), 410);
+        assert.deepEqual((await rel('vat-summary')).totals, { base: 200, vat: 32, total: 232 });
+        const journal = await rel('sales-journal');
+        assert.equal(journal.lines.length, 3);
+        assert.deepEqual(journal.totals, { base: 200, vat: 32, total: 232 });
+        assert.deepEqual((await rel('money-by-method')).totals, { received: 580, paid: 358, balance: 222 });
+        assert.equal((await rel('expenses-journal')).totals.value, 60, 'a mercadoria não é despesa');
+    });
+    await check('todos os relatórios abrem; o operador não vê a contabilidade', async () => {
+        const list = (await pharm.get('/reports')).data;
+        assert.equal(list.filter((x: any) => x.group === 'Contabilidade').length, 7);
+        assert.ok(list.every((x: any) => !('sql' in x) && !('build' in x)));
+        for (const x of list) assert.equal((await pharm.get(`/reports/${x.id}`)).status, 200, x.id);
+        const u = await pharm.post('/users', { name: 'Olga Balcão', role: 'operador', password: 'segredo123', email: '' });
+        assert.ok(u.status < 300, JSON.stringify(u.data));
+        const op = new Customer();
+        const login = await op.post('/auth/login', { user: (u.data.credentials ?? u.data).user, password: 'segredo123' });
+        assert.equal(login.status, 200, JSON.stringify(login.data));
+        assert.equal((await op.get('/reports/income-statement')).status, 403);
     });
 
     srv.close();

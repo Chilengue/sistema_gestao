@@ -14,7 +14,7 @@ import { Alert, Modal } from './ui';
 
 type Groups = [string, string[]][];
 
-export const ICONS_BY_TYPE: Record<Type, Groups> = {
+const ICONS_BASE: Record<Exclude<Type, 'lanchonete'>, Groups> = {
     farmacia: [
         ['Medicamentos', ['💊', '💉', '🩹', '🧴', '🧪', '🌡️', '🩺', '🫙', '🥄', '💧', '🩸', '⚕️', '🧫', '🔬', '📦', '🏷️']],
         ['Dor, febre e gripe', ['🤒', '🤧', '😷', '🤕', '🤢', '🥵', '🥶', '🫁', '👃', '👂', '🗣️', '🍯', '🍋', '😴']],
@@ -170,6 +170,14 @@ export const ICONS_BY_TYPE: Record<Type, Groups> = {
         ['Outros', ['🍽️', '⭐', '🔥', '🌶️', '🧂', '🥡', '🛵', '🎉', '👨‍🍳', '💚']],
     ],
 };
+/** A lanchonete usa os ícones de comida do restaurante, com os lanches primeiro. */
+export const ICONS_BY_TYPE: Record<Type, Groups> = {
+    ...ICONS_BASE,
+    lanchonete: [
+        ['Lanches', ['🍔', '🌭', '🥪', '🌯', '🌮', '🍕', '🍟', '🍗', '🍖', '🥙', '🧇', '🥞', '🥐', '🍳', '🥗']],
+        ...ICONS_BASE.restaurante,
+    ],
+};
 
 /** Logótipos para o cabeçalho do recibo, da VD e da cotação (de todos os ramos: uma loja de peças pode estar registada como comércio). */
 export const LOGOS: Groups = [
@@ -294,7 +302,7 @@ export function iconSuggested(name: string): string {
 }
 
 /** Ícone por omissão quando não há nenhum. */
-export const ICON_FALLBACK: Record<Type, string> = { farmacia: '💊', ferragem: '🔧', comercio: '🛒', restaurante: '🍽️' };
+export const ICON_FALLBACK: Record<Type, string> = { farmacia: '💊', ferragem: '🔧', comercio: '🛒', restaurante: '🍽️', lanchonete: '🍔' };
 
 // ---------------------------------------------------------------- mostrar
 // Na página pública do restaurante as fotos vêm de /api/publico/<slug>/ficheiros/<id>.

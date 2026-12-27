@@ -1,7 +1,7 @@
-// pages/auth/Entrar.tsx — entrar, ou criar uma empresa nova (farmácia, ferragem, comércio ou restaurante) em 3 passos.
+// pages/auth/Entrar.tsx — entrar, ou criar uma empresa nova (farmácia, ferragem, comércio, restaurante ou lanchonete) em 3 passos.
 import { useState } from 'react';
 import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, Hammer, Palette, Pill, ShieldCheck, Store, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Hamburger, Hammer, Palette, Pill, ShieldCheck, Store, UtensilsCrossed } from 'lucide-react';
 import { dataDevice } from '@/shared/utils/device';
 import { api } from '@/shared/services/api';
 import { useSession, type DataSession, type Type } from '@/shared/contexts/SessionContext';
@@ -43,8 +43,15 @@ const TYPES: { type: Type; name: string; text: string; color: string; Icon: type
         color: '#be123c',
         Icon: UtensilsCrossed,
     },
+    {
+        type: 'lanchonete',
+        name: 'Lanchonete',
+        text: 'Takeaway e lanches: hambúrgueres, sandes, pizzas e sumos. Pedidos ao balcão, cozinha e venda rápida.',
+        color: '#ea580c',
+        Icon: Hamburger,
+    },
 ];
-const PREFIX: Record<string, string> = { farmacia: 'FAR', ferragem: 'FER', comercio: 'COM', restaurante: 'RES' };
+const PREFIX: Record<string, string> = { farmacia: 'FAR', ferragem: 'FER', comercio: 'COM', restaurante: 'RES', lanchonete: 'LAN' };
 
 export default function SignIn() {
     const [mode, setMode] = useState<'sign_in' | 'create'>('sign_in');
@@ -56,7 +63,7 @@ export default function SignIn() {
                         <ShieldCheck size={22} />
                         <b>Gestão Comercial</b>
                     </div>
-                    <h1>Uma plataforma, quatro negócios.</h1>
+                    <h1>Uma plataforma, cinco negócios.</h1>
                     <p>Cada empresa tem os seus dados, o seu menu e as suas cores. Os clientes registam-se uma vez em cada negócio.</p>
                 </div>
                 <div className="entrar-tipos">
@@ -211,7 +218,7 @@ function FormCreate({ back }: { back: () => void }) {
 
     const chooseType = (t: Type) => {
         f.change('type', t);
-        applyTheme(PALETTES[t === 'farmacia' ? 0 : t === 'ferragem' ? 1 : t === 'restaurante' ? 5 : 6].colors); // pré-visualizar a cor do negócio
+        applyTheme(PALETTES[t === 'farmacia' ? 0 : t === 'ferragem' ? 1 : t === 'restaurante' ? 5 : t === 'lanchonete' ? 9 : 6].colors); // pré-visualizar a cor do negócio
     };
 
     const rulesStep: Record<string, Rule[]>[] = [
@@ -301,7 +308,7 @@ function FormCreate({ back }: { back: () => void }) {
             </div>
             <div>
                 <h1>
-                    {['Que negócio tem?', 'Dados da empresa', f.v.type === 'restaurante' ? 'Dono do restaurante' : 'Administrador'][step]}
+                    {['Que negócio tem?', 'Dados da empresa', f.v.type === 'restaurante' ? 'Dono do restaurante' : f.v.type === 'lanchonete' ? 'Dono da lanchonete' : 'Administrador'][step]}
                 </h1>
                 <p className="mudo">
                     {
@@ -356,6 +363,8 @@ function FormCreate({ back }: { back: () => void }) {
                                       ? 'Ex.: Ferragem Progresso'
                                       : f.v.type === 'restaurante'
                                         ? 'Ex.: Restaurante Sabor da Terra'
+                                        : f.v.type === 'lanchonete'
+                                          ? 'Ex.: Lanchonete Bom Petisco'
                                         : 'Ex.: Loja Bom Preço'
                             }
                         />

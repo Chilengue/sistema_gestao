@@ -4,6 +4,7 @@
 import { query } from '../../db/connection';
 import { isManager, requireRole, type CompanyType } from '../../middleware/auth';
 import { routerCompany } from '../../middleware/tenant';
+import { ACCOUNTING_REPORTS } from './accounting.service';
 import { analysis } from './analysis.service';
 import { badRequest, notFound, forbidden } from '../../shared/errors';
 import { r2 } from '../../shared/utils/validation';
@@ -16,13 +17,15 @@ interface Column {
     type: TypeCol;
     total?: boolean;
 }
-interface Report {
+export interface Report {
     id: string;
     group: string;
     title: string;
     description: string;
     columns: Column[];
-    sql: string;
+    sql?: string;
+    /** em vez de SQL: relatório calculado (contabilidade) */
+    build?: (from: string, until: string) => Promise<object[]>;
     period?: boolean;
     types?: CompanyType[];
     operador?: boolean;
@@ -439,6 +442,7 @@ const REPORTS: Report[] = [
         sql: `SELECT category, COUNT(*) AS n, SUM(value) AS total FROM payables WHERE status = 'paga' AND paid_at >= $1::date AND paid_at < $2::date + 1
               GROUP BY category ORDER BY total DESC`,
     },
+    ...ACCOUNTING_REPORTS,
 ];
 
 const r = routerCompany();
@@ -446,7 +450,7 @@ const r = routerCompany();
 const visible = (rel: Report, req: any) => (!rel.types || rel.types.includes(req.session.type)) && (rel.operador || isManager(req.session));
 
 r.get('/', async (req, res) => {
-    res.json(REPORTS.filter((x) => visible(x, req)).map(({ sql, ...x }) => x));
+    res.json(REPORTS.filter((x) => visible(x, req)).map(({ sql, build, ...x }) => x));
 });
 
 const isoDate = (v: unknown, d: string) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) ? v : d);
@@ -470,11 +474,11 @@ r.get('/:id', async (req, res) => {
     const from = date(req.query.from, homeMonth(today));
     const until = date(req.query.until, today);
     const params: unknown[] = rel.period ? [from, until] : [];
-    if (rel.sql.includes('$3')) params.push(isManager(req.session) ? null : req.session.uid);
-    const lines = await query(rel.sql, params);
+    if (rel.sql?.includes('$3')) params.push(isManager(req.session) ? null : req.session.uid);
+    const lines: any[] = rel.build ? await rel.build(from, until) : await query(rel.sql!, params);
     const totals: Record<string, number> = {};
     for (const c of rel.columns) if (c.total) totals[c.k] = r2(lines.reduce((t, l) => t + (Number(l[c.k]) || 0), 0));
-    const { sql, ...info } = rel;
+    const { sql, build, ...info } = rel;
     res.json({
         ...info,
         from: rel.period ? from : null,

@@ -10,7 +10,7 @@ import { syncClock, setCurrency } from '@/shared/utils/formatting';
 import { sendLocation } from '@/shared/utils/device';
 import { aba, warningLogin, textInactivity, watchInactivity } from '@/shared/utils/inactivity';
 
-export type Type = 'farmacia' | 'ferragem' | 'comercio' | 'restaurante';
+export type Type = 'farmacia' | 'ferragem' | 'comercio' | 'restaurante' | 'lanchonete';
 export type Role = 'admin' | 'gerente' | 'operador';
 
 export interface Company {
@@ -146,6 +146,15 @@ export const TERMS = {
         products: 'Cardápio',
         customer: 'Cliente',
         sell: 'Venda rápida',
+        quote: 'Cotação',
+        quotes: 'Cotações',
+    },
+    lanchonete: {
+        business: 'Lanchonete',
+        product: 'Lanche / bebida',
+        products: 'Menu',
+        customer: 'Cliente',
+        sell: 'Vender',
         quote: 'Cotação',
         quotes: 'Cotações',
     },

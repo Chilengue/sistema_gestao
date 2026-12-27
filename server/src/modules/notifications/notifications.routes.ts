@@ -1,7 +1,7 @@
 // modules/notificacoes/notificacoes.routes.ts — /api/notificacoes: o que o sino mostra.
 //   reservas a vencer, crédito a receber (a vencer/vencido), stock baixo, validades (farmácia), contas a pagar, licença.
 import { query, um } from '../../db/connection';
-import { isManager } from '../../middleware/auth';
+import { isFood, isManager } from '../../middleware/auth';
 import { routerCompany } from '../../middleware/tenant';
 import { configFull } from '../company/defaults';
 import { expireReservations } from '../reservations/reservations.routes';
@@ -50,7 +50,7 @@ r.get('/', async (req, res) => {
         });
     }
 
-    if (s.type === 'restaurante') {
+    if (isFood(s.type)) {
         const p =
             await um(`SELECT COUNT(*) FILTER (WHERE status = 'novo') AS new_ones, COUNT(*) FILTER (WHERE status = 'novo' AND origin = 'online') AS online,
             COUNT(*) FILTER (WHERE status = 'pronto') AS ready FROM orders WHERE created_at > now() - interval '1 day'`);

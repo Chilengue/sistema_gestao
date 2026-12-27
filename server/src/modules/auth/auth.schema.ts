@@ -7,8 +7,8 @@ import { deviceSchema } from '../access-logs/access-logs.service';
 export const registerSchema = z.object({
     company: z.object({
         name: nameRequired('O nome da empresa', 2, 120),
-        type: z.enum(['farmacia', 'ferragem', 'comercio', 'restaurante'], {
-            error: 'Escolha o tipo de negócio: farmácia, ferragem, comércio ou restaurante.',
+        type: z.enum(['farmacia', 'ferragem', 'comercio', 'restaurante', 'lanchonete'], {
+            error: 'Escolha o tipo de negócio: farmácia, ferragem, comércio, restaurante ou lanchonete.',
         }),
         nuit,
         phone: phoneRequired,

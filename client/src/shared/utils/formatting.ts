@@ -94,7 +94,9 @@ export const METHODS: Record<string, string> = {
 export const ROLES: Record<string, string> = { admin: 'Administrador', gerente: 'Gerente', operador: 'Operador / caixa' };
 /** No restaurante: o administrador é o Dono, o gerente é o Gestor e o operador é a Trabalhadora / o Trabalhador. */
 export const ROLES_RESTAURANT: Record<string, string> = { admin: 'Dono', gerente: 'Gestor', operador: 'Trabalhador(a)' };
-export const nameRole = (role: string, type?: string) => t((type === 'restaurante' ? ROLES_RESTAURANT : ROLES)[role] || role);
+export const nameRole = (role: string, type?: string) => t((isFood(type) ? ROLES_RESTAURANT : ROLES)[role] || role);
+/** Restaurante e lanchonete: pedidos, cozinha, cardápio e página de pedidos online. */
+export const isFood = (type?: string | null) => type === 'restaurante' || type === 'lanchonete';
 /** Forma de pagamento traduzida (numerario → Numerário / Cash). */
 export const nameMethod = (method: string) => t(METHODS[method] || method);
 

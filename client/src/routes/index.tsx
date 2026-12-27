@@ -19,6 +19,7 @@ import Suppliers from '@/pages/warehouse/Suppliers';
 // gestão
 import Customers from '@/pages/management/Customers';
 import Finance from '@/pages/management/Finance';
+import Accounting from '@/pages/management/Accounting';
 import Analysis from '@/pages/management/Analysis';
 import Reports from '@/pages/management/Reports';
 import Settings from '@/pages/management/Settings';
@@ -45,6 +46,7 @@ const ROUTES: Route[] = [
     { caminho: '/finance', screen: Finance },
     { caminho: '/reports', screen: Reports },
     { caminho: '/support', screen: Support },
+    { caminho: '/accounting', screen: Accounting, menu: true },
     { caminho: '/analysis', screen: Analysis, menu: true },
     { caminho: '/products', screen: Products, menu: true },
     { caminho: '/stock', screen: Stock, menu: true },

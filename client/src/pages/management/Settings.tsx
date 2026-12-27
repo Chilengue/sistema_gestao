@@ -31,14 +31,14 @@ import { Alert, Header, Field, Loading, Entry, Choice, Toggle, Modal, Segments, 
 import { useWarning, useError } from '@/shared/contexts/WarningsContext';
 import { useData, useForm } from '@/shared/hooks';
 import { R, validate } from '@/shared/utils/validation';
-import { dateHour, nameRole, ROLES, phonePretty, todayMoreIso, now } from '@/shared/utils/formatting';
+import { isFood, dateHour, nameRole, ROLES, phonePretty, todayMoreIso, now } from '@/shared/utils/formatting';
 
 type Aba = 'empresa' | 'colors' | 'receipt' | 'rules' | 'users' | 'access_logs' | 'categories' | 'online';
 
 export default function Settings() {
     const { type } = useSession();
     const [aba, setAba] = useState<Aba>('empresa');
-    const rest = type === 'restaurante';
+    const rest = isFood(type);
     const TABS: [Aba, string, typeof Palette][] = [
         ['empresa', 'Empresa', Building2],
         ['colors', 'Cores', Palette],
@@ -152,7 +152,7 @@ function AbaColors() {
                     <button className="bt" onClick={restore}>
                         <RotateCcw size={15} />
                         Cores de origem (
-                        {type === 'farmacia' ? 'verde' : type === 'ferragem' ? 'laranja' : type === 'restaurante' ? 'vinho' : 'azul'})
+                        {type === 'farmacia' ? 'verde' : type === 'ferragem' ? 'laranja' : type === 'lanchonete' ? 'laranja quente' : type === 'restaurante' ? 'vinho' : 'azul'})
                     </button>
                     <div className="linha">
                         {changed && (
@@ -260,7 +260,7 @@ function AbaCompany() {
                 Tipo de negócio:{' '}
                 <b>
                     {
-                        ({ farmacia: 'Farmácia', ferragem: 'Ferragem', comercio: 'Comércio', restaurante: 'Restaurante' } as const)[
+                        ({ farmacia: 'Farmácia', ferragem: 'Ferragem', comercio: 'Comércio', restaurante: 'Restaurante', lanchonete: 'Lanchonete' } as const)[
                             company.type
                         ]
                     }
@@ -889,7 +889,7 @@ function AbaUsers() {
     return (
         <>
             <div className="linha entre" style={{ marginBottom: 12 }}>
-                {type === 'restaurante' ? (
+                {isFood(type) ? (
                     <p className="mudo">
                         Cada pessoa entra com o seu <b>código</b>. <b>Trabalhador(a)</b>: pedidos, cozinha, cobrar e marcar esgotado.{' '}
                         <b>Gestor</b>: também cardápio, preços, menu do dia, stock e compras. <b>Dono</b>: tudo, incluindo configurações. Os{' '}
@@ -903,7 +903,7 @@ function AbaUsers() {
                 )}
                 <button className="bt pri" onClick={() => setEdit('novo')}>
                     <Plus size={16} />
-                    {type === 'restaurante' ? 'Nova conta' : 'Novo utilizador'}
+                    {isFood(type) ? 'Nova conta' : 'Novo utilizador'}
                 </button>
             </div>
             <div className="cartao sem-padding">

@@ -31,7 +31,7 @@ import { useSession } from '@/shared/contexts/SessionContext';
 import { Bars, BarsH } from '@/shared/components/Charts';
 import { Alert, Header, Loading, Empty } from '@/shared/components/ui';
 import { useData } from '@/shared/hooks';
-import { date, money, monthShort, nameMethod, qty, qtyUnit, greeting, todayIso, now, timezoneCountry } from '@/shared/utils/formatting';
+import { isFood, date, money, monthShort, nameMethod, qty, qtyUnit, greeting, todayIso, now, timezoneCountry } from '@/shared/utils/formatting';
 import { localeCurrent, t, useLanguage } from '@/shared/i18n';
 import { iconText } from '@/shared/components/Icons';
 
@@ -92,9 +92,9 @@ export default function Dashboard() {
             /* */
         }
     };
-    if (type !== 'restaurante' && (!manager || modeCashRegister))
+    if (!isFood(type) && (!manager || modeCashRegister))
         return <CashierHome backDashboard={manager ? () => change(false) : undefined} />;
-    return <DashboardManagement irCashRegister={type !== 'restaurante' ? () => change(true) : undefined} />;
+    return <DashboardManagement irCashRegister={!isFood(type) ? () => change(true) : undefined} />;
 }
 
 function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }) {
@@ -137,7 +137,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                     </>
                 }
             >
-                {type === 'restaurante' ? (
+                {isFood(type) ? (
                     <>
                         <Link to="/daily-menu" className="bt">
                             ⭐ {t('Menu do dia')}
@@ -170,7 +170,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                             ? 'Comece por registar os medicamentos (com lote e validade), abra o caixa e depois faça a primeira venda.'
                             : type === 'ferragem'
                               ? 'Comece por registar os materiais (ao kg, metro, saco…), abra o caixa e depois faça a primeira venda.'
-                              : type === 'restaurante'
+                              : isFood(type)
                                 ? 'Comece por registar os pratos e bebidas no Cardápio (com ícone e preço), defina o Menu do dia, abra o caixa e depois registe o primeiro pedido em Pedidos.'
                                 : 'Comece por registar os produtos (à unidade, caixa, fardo…), abra o caixa e depois faça a primeira venda.',
                     )}
@@ -178,7 +178,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
             )}
 
             {/* ------------------------------------------------ restaurante: pedidos de hoje */}
-            {type === 'restaurante' && d.restaurante && (
+            {isFood(type) && d.restaurante && (
                 <div className="grade" style={{ gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)' }}>
                     <div className="grade g3" style={{ alignContent: 'start' }}>
                         <Kpi
@@ -363,7 +363,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                         />
                     </>
                 )}
-                {type !== 'farmacia' && type !== 'restaurante' && d.quotes && (
+                {type !== 'farmacia' && !isFood(type) && d.quotes && (
                     <>
                         <Kpi
                             icon={<FileText size={19} />}
@@ -385,7 +385,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                 )}
                 {d.operation && (
                     <>
-                        {type !== 'restaurante' && (
+                        {!isFood(type) && (
                             <Kpi
                                 icon={<CalendarCheck size={19} />}
                                 class_name="info"
@@ -459,7 +459,7 @@ function DashboardManagement({ irCashRegister }: { irCashRegister?: () => void }
                                 ? 'Comprimidos, cápsulas, caixas, frascos…'
                                 : type === 'ferragem'
                                   ? 'Quilos, metros, sacos, unidades…'
-                                  : type === 'restaurante'
+                                  : isFood(type)
                                     ? 'Pratos, doses, copos, garrafas…'
                                     : 'Unidades, caixas, fardos, quilos…',
                         )}

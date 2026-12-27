@@ -9,7 +9,7 @@ import { paymentsSchema } from '../sales/sales.schema';
 import * as service from './restaurant.service';
 
 const r = routerCompany();
-r.use(requireType('restaurante'));
+r.use(requireType('restaurante', 'lanchonete'));
 
 const dateQuery = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : service.today());
 

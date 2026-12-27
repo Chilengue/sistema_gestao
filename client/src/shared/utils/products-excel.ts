@@ -4,6 +4,7 @@
 // O exceljs é grande: só é descarregado quando se usa (import dinâmico).
 import type { CellValue, Workbook } from 'exceljs';
 import type { Type } from '@/shared/contexts/SessionContext';
+import { isFood } from '@/shared/utils/formatting';
 
 type Kind = 'text' | 'number' | 'bool' | 'date';
 export interface Column {
@@ -25,7 +26,7 @@ const METHODS = ['Comprimido', 'Cápsula', 'Xarope', 'Suspensão', 'Pomada', 'Cr
 
 export function columnsFor(type: Type): Column[] {
     const pharm = type === 'farmacia';
-    const rest = type === 'restaurante';
+    const rest = isFood(type);
     const shop = !pharm && !rest;
     const c: (Column | false)[] = [
         {
@@ -197,6 +198,19 @@ export const EXAMPLES: Record<Type, Record<string, string | number>[]> = {
             track_stock: 'Não',
         },
         { name: 'Água 500ml', icon: '💧', category: 'Bebidas', unidade: 'garrafa', sale_price: 50, track_stock: 'Sim', initial_stock: 48 },
+    ],
+    lanchonete: [
+        {
+            name: 'Hambúrguer de carne',
+            description: 'Pão, carne, queijo, alface e tomate',
+            icon: '🍔',
+            category: 'Hambúrgueres',
+            unidade: 'un',
+            sale_price: 250,
+            cost_price: 110,
+            track_stock: 'Não',
+        },
+        { name: 'Coca-Cola lata', icon: '🥤', category: 'Bebidas', unidade: 'lata', sale_price: 60, track_stock: 'Sim', initial_stock: 48 },
     ],
 };
 

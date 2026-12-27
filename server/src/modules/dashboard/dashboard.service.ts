@@ -2,7 +2,7 @@
 // Comparação justa: cada período compara com o período anterior ATÉ À MESMA ALTURA
 // (ex.: dia 1 a 23 deste mês contra dia 1 a 23 do mês passado).
 import { query, um } from '../../db/connection';
-import { isManager, type Session } from '../../middleware/auth';
+import { isFood, isManager, type Session } from '../../middleware/auth';
 import { r2 } from '../../shared/utils/validation';
 import { configFull } from '../company/defaults';
 
@@ -179,7 +179,7 @@ export async function dashboard(s: Session) {
 
     // restaurante: pedidos de hoje, por estado, ticket médio e pratos mais pedidos
     let restaurant = null;
-    if (s.type === 'restaurante') {
+    if (isFood(s.type)) {
         restaurant = {
             ...(await um(
                 `SELECT COUNT(*) FILTER (WHERE status <> 'cancelado') AS orders_today,
